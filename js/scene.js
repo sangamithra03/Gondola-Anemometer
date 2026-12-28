@@ -40,11 +40,21 @@ const STATIONS = {
   summit: { x: 0.94, groundY: 0.545 },
 };
 
-const TOWERS = [
-  { x: 0.26, groundY: 0.765, height: 0.14 },
-  { x: 0.51, groundY: 0.705, height: 0.19 },
-  { x: 0.74, groundY: 0.63, height: 0.16 },
-];
+const TOWER_LAYOUTS = {
+  2: [
+    { x: 0.34, groundY: 0.745, height: 0.16 },
+    { x: 0.66, groundY: 0.665, height: 0.17 },
+  ],
+  3: [
+    { x: 0.26, groundY: 0.765, height: 0.14 },
+    { x: 0.51, groundY: 0.705, height: 0.19 },
+    { x: 0.74, groundY: 0.63, height: 0.16 },
+  ],
+};
+
+function getTowers(towerCount = 3) {
+  return TOWER_LAYOUTS[towerCount] || TOWER_LAYOUTS[3];
+}
 
 const CLOUDS = [
   { x: 0.16, y: 0.16, scale: 1.0, speed: 0.008 },
@@ -134,11 +144,11 @@ function samplePolylineY(points, nx) {
   return points[points.length - 1][1];
 }
 
-function getCableNodes(w, h) {
+function getCableNodes(w, h, towerCount = 3) {
   const valleyTop = { x: STATIONS.valley.x * w + 26, y: STATIONS.valley.groundY * h - 42 };
   const summitTop = { x: STATIONS.summit.x * w - 26, y: STATIONS.summit.groundY * h - 42 };
 
-  const towerTops = TOWERS.map((t) => ({
+  const towerTops = getTowers(towerCount).map((t) => ({
     x: t.x * w,
     y: (t.groundY - t.height) * h,
   }));
@@ -343,8 +353,8 @@ function drawConnectingCables(ctx, nodes) {
   ctx.stroke();
 }
 
-export function getGondolaAnchor(w, h, spanIndex = 1, t = 0.5) {
-  const nodes = getCableNodes(w, h);
+export function getGondolaAnchor(w, h, spanIndex = 1, t = 0.5, towerCount = 3) {
+  const nodes = getCableNodes(w, h, towerCount);
   const clampedSpan = Math.max(0, Math.min(nodes.length - 2, spanIndex));
   const a = nodes[clampedSpan];
   const b = nodes[clampedSpan + 1];
@@ -397,14 +407,16 @@ export function drawEnvironment(ctx, w, h, time, rotorState = null) {
   drawStation(ctx, STATIONS.valley.x * w, STATIONS.valley.groundY * h, true);
   drawStation(ctx, STATIONS.summit.x * w, STATIONS.summit.groundY * h, false);
 
+  const towerCount = rotorState?.towerCount ?? 3;
+  const towers = getTowers(towerCount);
   const changeFlash = rotorState?.changeFlash ?? 0;
-  TOWERS.forEach((tower, index) => {
+  towers.forEach((tower, index) => {
     const tiltDeg = rotorState?.angles?.[index] ?? 0;
     const spinAngle = rotorState?.spins?.[index] ?? time * 2.5;
     drawTower(ctx, tower, w, h, tiltDeg, spinAngle, changeFlash);
   });
 
   // Connecting tramway cables
-  const nodes = getCableNodes(w, h);
+  const nodes = getCableNodes(w, h, towerCount);
   drawConnectingCables(ctx, nodes);
 }

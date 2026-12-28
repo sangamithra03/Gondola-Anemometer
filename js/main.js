@@ -15,6 +15,9 @@ const waterGaugeFillEl = document.getElementById("water-gauge-fill");
 const towerReadingsEl = document.getElementById("tower-readings");
 const equalizeBadgeEl = document.getElementById("equalize-badge");
 const gameStatusEl = document.getElementById("game-status");
+const tutorialBannerEl = document.getElementById("tutorial-banner");
+const tutorialTitleEl = document.getElementById("tutorial-title");
+const tutorialTextEl = document.getElementById("tutorial-text");
 const fpsCounterEl = document.getElementById("fps-counter");
 const menuEl = document.getElementById("main-menu");
 const instructionsEl = document.getElementById("instructions-screen");
@@ -132,16 +135,17 @@ function getCatchFactor(angleDeg) {
 }
 
 function recalculateWindReading() {
+  const level = getActiveLevel();
+  const factors = level.towerWindFactors || CONFIG.TOWER_WIND_FACTORS;
+  const tolerance = level.equalizeTolerance ?? CONFIG.EQUALIZE_TOLERANCE;
   const catchFactor = getCatchFactor(state.rotorAngleDeg);
   state.windSpeed = state.ambientWind * catchFactor;
 
-  // Check wind-speed readings across all three towers
-  for (let i = 0; i < CONFIG.TOWER_WIND_FACTORS.length; i++) {
-    state.towerWindReadings[i] = state.windSpeed * CONFIG.TOWER_WIND_FACTORS[i];
-  }
+  // Check wind-speed readings across active towers for this level
+  state.towerWindReadings = factors.map((factor) => state.windSpeed * factor);
   const minReading = Math.min(...state.towerWindReadings);
   const maxReading = Math.max(...state.towerWindReadings);
-  state.gaugesEqualized = (maxReading - minReading) <= CONFIG.EQUALIZE_TOLERANCE;
+  state.gaugesEqualized = (maxReading - minReading) <= tolerance;
 
   if (state.windSpeed >= 14 || state.waterLevel >= 80) {
     state.gameStatus = "CRITICAL";
@@ -179,11 +183,38 @@ function updateHud() {
   }
   if (towerReadingsEl) {
     const spans = towerReadingsEl.querySelectorAll("span");
-    state.towerWindReadings.forEach((reading, i) => {
-      if (spans[i]) {
-        spans[i].textContent = `T${i + 1}: ${reading.toFixed(1)}`;
+    spans.forEach((span, i) => {
+      if (i < state.towerWindReadings.length) {
+        span.classList.remove("hidden");
+        span.textContent = `T${i + 1}: ${state.towerWindReadings[i].toFixed(1)}`;
+      } else {
+        span.classList.add("hidden");
       }
     });
+  }
+  if (tutorialBannerEl && state.mode === "playing") {
+    const level = getActiveLevel();
+    if (level.isStarter) {
+      tutorialBannerEl.classList.remove("hidden");
+      if (state.gaugesEqualized) {
+        tutorialBannerEl.classList.add("equalized");
+        if (tutorialTitleEl) tutorialTitleEl.textContent = "Balanced!";
+        if (tutorialTextEl) {
+          tutorialTextEl.textContent = "T1 and T2 are equalized within tolerance. Try Alpine Breeze when you're ready!";
+        }
+      } else {
+        tutorialBannerEl.classList.remove("equalized");
+        if (tutorialTitleEl) tutorialTitleEl.textContent = "Starter Stage:";
+        if (tutorialTextEl) {
+          tutorialTextEl.innerHTML =
+            "Use <strong>← / →</strong>, <strong>A / D</strong>, drag, or scroll to tilt the rotor angle until <strong>T1</strong> and <strong>T2</strong> are <strong>EQUALIZED</strong>.";
+        }
+      }
+    } else {
+      tutorialBannerEl.classList.add("hidden");
+    }
+  } else if (tutorialBannerEl) {
+    tutorialBannerEl.classList.add("hidden");
   }
   if (equalizeBadgeEl) {
     if (state.gaugesEqualized) {
@@ -259,7 +290,8 @@ function update(dt) {
 }
 
 function drawGondola(w, h) {
-  const { x: pivotX, y: pivotY } = getGondolaAnchor(w, h, 1, 0.5);
+  const towerCount = getActiveLevel().towerCount ?? 3;
+  const { x: pivotX, y: pivotY } = getGondolaAnchor(w, h, 1, 0.5, towerCount);
 
   ctx.save();
   ctx.translate(pivotX, pivotY);
@@ -342,6 +374,7 @@ function render() {
   ctx.clearRect(0, 0, width, height);
 
   drawEnvironment(ctx, width, height, state.time, {
+    towerCount: getActiveLevel().towerCount ?? 3,
     angles: state.towerRotorAngles,
     spins: state.towerRotorSpins,
     changeFlash: state.angleChangeFlash,
