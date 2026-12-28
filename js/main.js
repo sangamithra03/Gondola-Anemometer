@@ -222,7 +222,7 @@ function resetLevelState() {
   state.levelRewarded = false;
   state.keys.left = false;
   state.keys.right = false;
-  recalculateWindReading();
+  recalculateWindReading(false);
   updateHud();
 }
 
@@ -335,7 +335,7 @@ function getCatchFactor(angleDeg) {
   return Math.max(0.15, Math.cos(angleRad));
 }
 
-function recalculateWindReading() {
+function recalculateWindReading(allowVictory = true) {
   const level = getActiveLevel();
   const factors = level.towerWindFactors || CONFIG.TOWER_WIND_FACTORS;
   const tolerance = level.equalizeTolerance ?? CONFIG.EQUALIZE_TOLERANCE;
@@ -360,7 +360,7 @@ function recalculateWindReading() {
   const maxReading = Math.max(...state.towerWindReadings);
   state.gaugesEqualized = (maxReading - minReading) <= tolerance;
 
-  if (state.mode === "playing" && state.gaugesEqualized) {
+  if (allowVictory && state.mode === "playing" && state.gaugesEqualized) {
     markCurrentLevelCompleted();
     showVictoryScreen();
   }
