@@ -9,6 +9,28 @@ export const CONFIG = {
     GUST_FREQUENCY: 0.35,
   },
 
+  // Selectable levels
+  LEVELS: [
+    {
+      id: "breeze",
+      name: "Alpine Breeze",
+      description: "Steady valley winds",
+      wind: { BASE_SPEED: 5.0, GUST_AMPLITUDE: 2.0, GUST_FREQUENCY: 0.3 },
+    },
+    {
+      id: "gusts",
+      name: "Ridge Gusts",
+      description: "Variable crosswinds",
+      wind: { BASE_SPEED: 8.5, GUST_AMPLITUDE: 4.5, GUST_FREQUENCY: 0.55 },
+    },
+    {
+      id: "gale",
+      name: "Summit Gale",
+      description: "Strong mountain gusts",
+      wind: { BASE_SPEED: 13.0, GUST_AMPLITUDE: 6.5, GUST_FREQUENCY: 0.8 },
+    },
+  ],
+
   // Visual palette
   COLORS: {
     SKY_TOP: "#3b82c4",

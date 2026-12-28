@@ -4,20 +4,78 @@ import { drawEnvironment, getGondolaAnchor } from "./scene.js";
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
 
+const hudEl = document.getElementById("hud");
+const hudLevelEl = document.getElementById("hud-level");
 const windSpeedEl = document.getElementById("wind-speed");
 const fpsCounterEl = document.getElementById("fps-counter");
+const menuEl = document.getElementById("main-menu");
+const levelListEl = document.getElementById("level-list");
+const playBtn = document.getElementById("play-btn");
+const menuBtn = document.getElementById("menu-btn");
 
 const state = {
   width: 0,
   height: 0,
   time: 0,
-  windSpeed: CONFIG.WIND.BASE_SPEED,
+  mode: "menu",
+  selectedLevelIndex: 0,
+  windSpeed: CONFIG.LEVELS[0].wind.BASE_SPEED,
   anemometerAngle: 0,
   gondolaSway: 0,
   lastFrameTime: 0,
   fpsAccumTime: 0,
   fpsFrames: 0,
 };
+
+function getActiveLevel() {
+  return CONFIG.LEVELS[state.selectedLevelIndex] || CONFIG.LEVELS[0];
+}
+
+function renderLevelButtons() {
+  if (!levelListEl) return;
+  levelListEl.innerHTML = "";
+
+  CONFIG.LEVELS.forEach((level, index) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = `level-btn${index === state.selectedLevelIndex ? " active" : ""}`;
+    btn.setAttribute("role", "radio");
+    btn.setAttribute("aria-checked", String(index === state.selectedLevelIndex));
+
+    const name = document.createElement("span");
+    name.className = "level-btn-name";
+    name.textContent = level.name;
+
+    const desc = document.createElement("span");
+    desc.className = "level-btn-desc";
+    desc.textContent = level.description;
+
+    btn.appendChild(name);
+    btn.appendChild(desc);
+
+    btn.addEventListener("click", () => {
+      state.selectedLevelIndex = index;
+      renderLevelButtons();
+    });
+
+    levelListEl.appendChild(btn);
+  });
+}
+
+function startGame() {
+  const level = getActiveLevel();
+  state.mode = "playing";
+  state.windSpeed = level.wind.BASE_SPEED;
+  if (hudLevelEl) hudLevelEl.textContent = level.name;
+  if (menuEl) menuEl.classList.add("hidden");
+  if (hudEl) hudEl.classList.remove("hidden");
+}
+
+function showMenu() {
+  state.mode = "menu";
+  if (hudEl) hudEl.classList.add("hidden");
+  if (menuEl) menuEl.classList.remove("hidden");
+}
 
 function resizeCanvas() {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -35,9 +93,10 @@ function resizeCanvas() {
 function update(dt) {
   state.time += dt;
 
-  // Placeholder wind oscillation until full wind physics are added
-  const gust = Math.sin(state.time * CONFIG.WIND.GUST_FREQUENCY) * CONFIG.WIND.GUST_AMPLITUDE;
-  state.windSpeed = Math.max(0, CONFIG.WIND.BASE_SPEED + gust);
+  // Placeholder wind oscillation driven by the selected level
+  const { wind } = getActiveLevel();
+  const gust = Math.sin(state.time * wind.GUST_FREQUENCY) * wind.GUST_AMPLITUDE;
+  state.windSpeed = Math.max(0, wind.BASE_SPEED + gust);
 
   // Spin the anemometer cups proportionally to wind speed
   state.anemometerAngle += state.windSpeed * 0.75 * dt;
@@ -164,6 +223,10 @@ function gameLoop(timestamp) {
 }
 
 function init() {
+  renderLevelButtons();
+  if (playBtn) playBtn.addEventListener("click", startGame);
+  if (menuBtn) menuBtn.addEventListener("click", showMenu);
+
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
   window.requestAnimationFrame(gameLoop);

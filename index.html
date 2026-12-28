@@ -10,7 +10,11 @@
   <div id="game-container">
     <canvas id="gameCanvas" aria-label="Gondola Anemometer game canvas"></canvas>
 
-    <div id="hud" aria-live="polite">
+    <div id="hud" class="hidden" aria-live="polite">
+      <div class="hud-card">
+        <span class="hud-label">LEVEL</span>
+        <span id="hud-level" class="hud-value hud-value-sm">Alpine Breeze</span>
+      </div>
       <div class="hud-card">
         <span class="hud-label">WIND</span>
         <span id="wind-speed" class="hud-value">0.0 m/s</span>
@@ -18,6 +22,30 @@
       <div class="hud-card">
         <span class="hud-label">FPS</span>
         <span id="fps-counter" class="hud-value">60</span>
+      </div>
+      <button id="menu-btn" class="hud-btn" type="button">Menu</button>
+    </div>
+
+    <div id="main-menu" role="dialog" aria-labelledby="menu-title">
+      <div class="menu-card">
+        <h1 id="menu-title" class="menu-title">Gondola Anemometer</h1>
+        <p class="menu-subtitle">Monitor wind speed across the mountain tramway.</p>
+
+        <div class="menu-section">
+          <span class="menu-label">Select Level</span>
+          <div id="level-list" class="level-list" role="radiogroup" aria-label="Level selection"></div>
+        </div>
+
+        <button id="play-btn" class="play-btn" type="button">Play</button>
+
+        <div class="menu-section instructions">
+          <span class="menu-label">Instructions</span>
+          <ul>
+            <li>Choose a mountain wind level above and click <strong>Play</strong>.</li>
+            <li>Watch the roof-mounted cup anemometer spin as wind gusts shift.</li>
+            <li>Monitor the live wind speed readout in the top-left HUD.</li>
+          </ul>
+        </div>
       </div>
     </div>
   </div>
