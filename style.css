@@ -124,11 +124,30 @@ body {
   transition: left 0.08s linear;
 }
 
+.hud-card-towers {
+  min-width: 196px;
+}
+
+.tower-readings {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgba(240, 246, 252, 0.9);
+}
+
 .hud-status {
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   margin-top: 3px;
+}
+
+.status-equalized {
+  color: #38bdf8;
 }
 
 .status-nominal {

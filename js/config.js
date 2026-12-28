@@ -18,6 +18,10 @@ export const CONFIG = {
     DRAG_SCALE: 0.25, // degrees per pixel dragged (mouse drag)
   },
 
+  // Per-tower wind exposure multipliers and equalization tolerance (m/s)
+  TOWER_WIND_FACTORS: [0.88, 1.0, 1.15],
+  EQUALIZE_TOLERANCE: 1.2,
+
   // Selectable levels
   LEVELS: [
     {

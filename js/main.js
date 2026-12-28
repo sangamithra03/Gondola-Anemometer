@@ -12,6 +12,8 @@ const rotorAngleEl = document.getElementById("rotor-angle");
 const rotorAngleMarkerEl = document.getElementById("rotor-angle-marker");
 const waterLevelEl = document.getElementById("water-level");
 const waterGaugeFillEl = document.getElementById("water-gauge-fill");
+const towerReadingsEl = document.getElementById("tower-readings");
+const equalizeBadgeEl = document.getElementById("equalize-badge");
 const gameStatusEl = document.getElementById("game-status");
 const fpsCounterEl = document.getElementById("fps-counter");
 const menuEl = document.getElementById("main-menu");
@@ -34,6 +36,8 @@ const state = {
   rotorAngleDeg: 0,
   towerRotorAngles: [0, 0, 0],
   towerRotorSpins: [0, 1.1, 2.2],
+  towerWindReadings: [0, 0, 0],
+  gaugesEqualized: false,
   keys: { left: false, right: false },
   pointer: { dragging: false, lastX: 0 },
   waterLevel: 25,
@@ -130,6 +134,14 @@ function recalculateWindReading() {
   const catchFactor = getCatchFactor(state.rotorAngleDeg);
   state.windSpeed = state.ambientWind * catchFactor;
 
+  // Check wind-speed readings across all three towers
+  for (let i = 0; i < CONFIG.TOWER_WIND_FACTORS.length; i++) {
+    state.towerWindReadings[i] = state.windSpeed * CONFIG.TOWER_WIND_FACTORS[i];
+  }
+  const minReading = Math.min(...state.towerWindReadings);
+  const maxReading = Math.max(...state.towerWindReadings);
+  state.gaugesEqualized = (maxReading - minReading) <= CONFIG.EQUALIZE_TOLERANCE;
+
   if (state.windSpeed >= 14 || state.waterLevel >= 80) {
     state.gameStatus = "CRITICAL";
   } else if (state.windSpeed >= 9.5 || state.waterLevel >= 60) {
@@ -163,6 +175,23 @@ function updateHud() {
   }
   if (waterGaugeFillEl) {
     waterGaugeFillEl.style.width = `${state.waterLevel.toFixed(1)}%`;
+  }
+  if (towerReadingsEl) {
+    const spans = towerReadingsEl.querySelectorAll("span");
+    state.towerWindReadings.forEach((reading, i) => {
+      if (spans[i]) {
+        spans[i].textContent = `T${i + 1}: ${reading.toFixed(1)}`;
+      }
+    });
+  }
+  if (equalizeBadgeEl) {
+    if (state.gaugesEqualized) {
+      equalizeBadgeEl.textContent = "EQUALIZED";
+      equalizeBadgeEl.className = "hud-status status-equalized";
+    } else {
+      equalizeBadgeEl.textContent = "UNBALANCED";
+      equalizeBadgeEl.className = "hud-status status-caution";
+    }
   }
   if (gameStatusEl) {
     gameStatusEl.textContent = state.gameStatus;
