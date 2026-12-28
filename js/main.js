@@ -47,7 +47,9 @@ const state = {
   angleChangeFlash: 0,
   keys: { left: false, right: false },
   pointer: { dragging: false, lastX: 0 },
-  waterLevel: 25,
+  waterLevel: 12,
+  targetWaterLevel: 12,
+  waterRiseTimer: 0,
   gameStatus: "NOMINAL",
   anemometerAngle: 0,
   gondolaSway: 0,
@@ -99,6 +101,9 @@ function startGame() {
   const level = getActiveLevel();
   state.mode = "playing";
   state.windSpeed = level.wind.BASE_SPEED;
+  state.waterLevel = 12;
+  state.targetWaterLevel = 12;
+  state.waterRiseTimer = 0;
   if (hudLevelEl) hudLevelEl.textContent = level.name;
   if (menuEl) menuEl.classList.add("hidden");
   if (instructionsEl) instructionsEl.classList.add("hidden");
@@ -305,8 +310,15 @@ function update(dt) {
   // Gentle gondola sway driven by effective wind load
   state.gondolaSway = Math.sin(state.time * 1.1) * (0.02 + state.windSpeed * 0.008);
 
-  // Placeholder water level telemetry for the HUD gauge
-  state.waterLevel = Math.max(0, Math.min(100, 28 + Math.sin(state.time * 0.25) * 18 + state.windSpeed * 1.6));
+  // Rising water increases every 10 seconds while playing, gradually submerging lower levers
+  if (state.mode === "playing") {
+    state.waterRiseTimer += dt;
+    if (state.waterRiseTimer >= 10) {
+      state.waterRiseTimer -= 10;
+      state.targetWaterLevel = Math.min(100, state.targetWaterLevel + 12);
+    }
+    state.waterLevel += (state.targetWaterLevel - state.waterLevel) * Math.min(1, dt * 1.4);
+  }
 
   // Update HUD readouts & visual gauges
   updateHud();
@@ -415,6 +427,7 @@ function render() {
     changeFlash: state.angleChangeFlash,
     crosswind: state.crosswind,
     cableSway: state.cableSwayPx,
+    waterLevel: state.waterLevel,
   });
   drawGondola(width, height);
 }

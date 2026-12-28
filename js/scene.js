@@ -407,6 +407,105 @@ export function getGondolaAnchor(w, h, spanIndex = 1, t = 0.5, towerCount = 3, c
   return { x, y };
 }
 
+function drawLowerControlLevers(ctx, w, h, towerCount, angles) {
+  const deckY = h * 0.92;
+  const deckW = Math.min(260, w * 0.42);
+  const deckX = w * 0.5 - deckW / 2;
+
+  ctx.save();
+
+  // Compact valley control platform
+  ctx.fillStyle = "rgba(25, 38, 52, 0.9)";
+  ctx.beginPath();
+  ctx.roundRect(deckX, deckY, deckW, h - deckY + 8, 8);
+  ctx.fill();
+
+  ctx.strokeStyle = "rgba(255, 255, 255, 0.16)";
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Draw one control lever per active tower
+  for (let i = 0; i < towerCount; i++) {
+    const frac = (i + 1) / (towerCount + 1);
+    const lx = deckX + deckW * frac;
+    const baseY = deckY + 6;
+    const angleDeg = angles?.[i] ?? 0;
+    const angleRad = (angleDeg * Math.PI) / 180;
+
+    // Lever base housing
+    ctx.fillStyle = CONFIG.COLORS.TOWER_HIGHLIGHT;
+    ctx.fillRect(lx - 10, baseY - 3, 20, 7);
+
+    // Lever shaft tilted to match the tower's rotor angle
+    ctx.save();
+    ctx.translate(lx, baseY);
+    ctx.rotate(angleRad * 0.7);
+    ctx.strokeStyle = CONFIG.COLORS.METAL;
+    ctx.lineWidth = 3;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(0, -34);
+    ctx.stroke();
+
+    // Lever knob
+    ctx.fillStyle = CONFIG.COLORS.CUP;
+    ctx.beginPath();
+    ctx.arc(0, -34, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Small label on deck
+    ctx.fillStyle = "rgba(240, 246, 252, 0.75)";
+    ctx.font = "600 10px system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText(`T${i + 1}`, lx, deckY + 22);
+  }
+
+  ctx.restore();
+}
+
+function drawRisingWater(ctx, w, h, time, waterLevel) {
+  if (waterLevel <= 0) return;
+
+  // Map 0..100% waterLevel to bottom ~24% of viewport (enough to submerge lower control levers)
+  const maxWaterHeight = h * 0.24;
+  const waterHeight = (Math.max(0, Math.min(100, waterLevel)) / 100) * maxWaterHeight;
+  const surfaceY = h - waterHeight;
+
+  ctx.save();
+
+  // Translucent water body
+  const waterGrad = ctx.createLinearGradient(0, surfaceY, 0, h);
+  waterGrad.addColorStop(0, "rgba(56, 189, 248, 0.48)");
+  waterGrad.addColorStop(0.5, "rgba(14, 116, 144, 0.68)");
+  waterGrad.addColorStop(1, "rgba(8, 47, 73, 0.88)");
+  ctx.fillStyle = waterGrad;
+
+  ctx.beginPath();
+  ctx.moveTo(0, h);
+  for (let x = 0; x <= w; x += 24) {
+    const wave = Math.sin(x * 0.02 + time * 2.2) * 3 + Math.cos(x * 0.035 - time * 1.6) * 1.5;
+    ctx.lineTo(x, surfaceY + wave);
+  }
+  ctx.lineTo(w, h);
+  ctx.closePath();
+  ctx.fill();
+
+  // Surface foam line
+  ctx.strokeStyle = "rgba(224, 242, 254, 0.75)";
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  for (let x = 0; x <= w; x += 24) {
+    const wave = Math.sin(x * 0.02 + time * 2.2) * 3 + Math.cos(x * 0.035 - time * 1.6) * 1.5;
+    if (x === 0) ctx.moveTo(x, surfaceY + wave);
+    else ctx.lineTo(x, surfaceY + wave);
+  }
+  ctx.stroke();
+
+  ctx.restore();
+}
+
 export function drawEnvironment(ctx, w, h, time, rotorState = null) {
   // Clear sky gradient
   const sky = ctx.createLinearGradient(0, 0, 0, h);
@@ -463,4 +562,8 @@ export function drawEnvironment(ctx, w, h, time, rotorState = null) {
   // Connecting tramway cables with gradual crosswind sway
   const nodes = getCableNodes(w, h, towerCount);
   drawConnectingCables(ctx, nodes, rotorState?.cableSway ?? 0);
+
+  // Lower control levers and rising water that gradually submerges them
+  drawLowerControlLevers(ctx, w, h, towerCount, rotorState?.angles);
+  drawRisingWater(ctx, w, h, time, rotorState?.waterLevel ?? 0);
 }
