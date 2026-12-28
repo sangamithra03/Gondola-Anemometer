@@ -9,6 +9,15 @@ export const CONFIG = {
     GUST_FREQUENCY: 0.35,
   },
 
+  // Adjustable rotor angle limits and control sensitivity
+  ROTOR: {
+    MIN_ANGLE: -45,
+    MAX_ANGLE: 45,
+    TURN_RATE: 48,   // degrees per second (keyboard)
+    WHEEL_STEP: 3,   // degrees per scroll tick (mouse wheel)
+    DRAG_SCALE: 0.25, // degrees per pixel dragged (mouse drag)
+  },
+
   // Selectable levels
   LEVELS: [
     {

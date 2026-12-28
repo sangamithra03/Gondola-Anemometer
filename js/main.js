@@ -34,6 +34,7 @@ const state = {
   towerRotorAngles: [0, 0, 0],
   towerRotorSpins: [0, 1.1, 2.2],
   keys: { left: false, right: false },
+  pointer: { dragging: false, lastX: 0 },
   waterLevel: 25,
   gameStatus: "NOMINAL",
   anemometerAngle: 0,
@@ -42,6 +43,10 @@ const state = {
   fpsAccumTime: 0,
   fpsFrames: 0,
 };
+
+function clampRotorAngle(deg) {
+  return Math.max(CONFIG.ROTOR.MIN_ANGLE, Math.min(CONFIG.ROTOR.MAX_ANGLE, deg));
+}
 
 function getActiveLevel() {
   return CONFIG.LEVELS[state.selectedLevelIndex] || CONFIG.LEVELS[0];
@@ -131,12 +136,12 @@ function update(dt) {
 
   // Adjust rotor angle with Left/Right (or A/D) while playing
   if (state.mode === "playing") {
-    const turnRate = 48; // degrees per second
+    const turnRate = CONFIG.ROTOR.TURN_RATE;
     if (state.keys.left) {
-      state.rotorAngleDeg = Math.max(-45, state.rotorAngleDeg - turnRate * dt);
+      state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg - turnRate * dt);
     }
     if (state.keys.right) {
-      state.rotorAngleDeg = Math.min(45, state.rotorAngleDeg + turnRate * dt);
+      state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg + turnRate * dt);
     }
   }
 
@@ -174,7 +179,9 @@ function update(dt) {
     rotorAngleEl.textContent = `${sign}${roundedAngle}°`;
   }
   if (rotorAngleMarkerEl) {
-    const markerPct = Math.max(4, Math.min(96, 50 + (state.rotorAngleDeg / 45) * 46));
+    const span = CONFIG.ROTOR.MAX_ANGLE - CONFIG.ROTOR.MIN_ANGLE;
+    const normalized = ((state.rotorAngleDeg - CONFIG.ROTOR.MIN_ANGLE) / span) * 2 - 1;
+    const markerPct = Math.max(4, Math.min(96, 50 + normalized * 46));
     rotorAngleMarkerEl.style.left = `${markerPct.toFixed(1)}%`;
   }
   if (waterLevelEl) {
@@ -332,6 +339,45 @@ function init() {
       state.keys.right = false;
     }
   });
+
+  // Mouse drag control on canvas to adjust rotor angle
+  canvas.addEventListener("pointerdown", (event) => {
+    if (state.mode !== "playing") return;
+    state.pointer.dragging = true;
+    state.pointer.lastX = event.clientX;
+    canvas.setPointerCapture(event.pointerId);
+  });
+
+  canvas.addEventListener("pointermove", (event) => {
+    if (!state.pointer.dragging || state.mode !== "playing") return;
+    const dx = event.clientX - state.pointer.lastX;
+    state.pointer.lastX = event.clientX;
+    state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg + dx * CONFIG.ROTOR.DRAG_SCALE);
+  });
+
+  const endDrag = (event) => {
+    if (!state.pointer.dragging) return;
+    state.pointer.dragging = false;
+    if (canvas.hasPointerCapture(event.pointerId)) {
+      canvas.releasePointerCapture(event.pointerId);
+    }
+  };
+  canvas.addEventListener("pointerup", endDrag);
+  canvas.addEventListener("pointercancel", endDrag);
+
+  // Mouse wheel control to fine-tune rotor angle
+  canvas.addEventListener(
+    "wheel",
+    (event) => {
+      if (state.mode !== "playing") return;
+      event.preventDefault();
+      const direction = Math.sign(event.deltaY);
+      state.rotorAngleDeg = clampRotorAngle(
+        state.rotorAngleDeg - direction * CONFIG.ROTOR.WHEEL_STEP
+      );
+    },
+    { passive: false }
+  );
 
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);
