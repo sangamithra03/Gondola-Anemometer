@@ -9,8 +9,12 @@ const hudLevelEl = document.getElementById("hud-level");
 const windSpeedEl = document.getElementById("wind-speed");
 const fpsCounterEl = document.getElementById("fps-counter");
 const menuEl = document.getElementById("main-menu");
+const instructionsEl = document.getElementById("instructions-screen");
 const levelListEl = document.getElementById("level-list");
 const playBtn = document.getElementById("play-btn");
+const instructionsBtn = document.getElementById("instructions-btn");
+const instructionsBackBtn = document.getElementById("instructions-back-btn");
+const instructionsPlayBtn = document.getElementById("instructions-play-btn");
 const menuBtn = document.getElementById("menu-btn");
 
 const state = {
@@ -68,13 +72,22 @@ function startGame() {
   state.windSpeed = level.wind.BASE_SPEED;
   if (hudLevelEl) hudLevelEl.textContent = level.name;
   if (menuEl) menuEl.classList.add("hidden");
+  if (instructionsEl) instructionsEl.classList.add("hidden");
   if (hudEl) hudEl.classList.remove("hidden");
 }
 
 function showMenu() {
   state.mode = "menu";
   if (hudEl) hudEl.classList.add("hidden");
+  if (instructionsEl) instructionsEl.classList.add("hidden");
   if (menuEl) menuEl.classList.remove("hidden");
+}
+
+function showInstructions() {
+  state.mode = "instructions";
+  if (hudEl) hudEl.classList.add("hidden");
+  if (menuEl) menuEl.classList.add("hidden");
+  if (instructionsEl) instructionsEl.classList.remove("hidden");
 }
 
 function resizeCanvas() {
@@ -225,7 +238,16 @@ function gameLoop(timestamp) {
 function init() {
   renderLevelButtons();
   if (playBtn) playBtn.addEventListener("click", startGame);
+  if (instructionsBtn) instructionsBtn.addEventListener("click", showInstructions);
+  if (instructionsBackBtn) instructionsBackBtn.addEventListener("click", showMenu);
+  if (instructionsPlayBtn) instructionsPlayBtn.addEventListener("click", startGame);
   if (menuBtn) menuBtn.addEventListener("click", showMenu);
+
+  window.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && state.mode === "instructions") {
+      showMenu();
+    }
+  });
 
   resizeCanvas();
   window.addEventListener("resize", resizeCanvas);

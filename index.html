@@ -36,15 +36,51 @@
           <div id="level-list" class="level-list" role="radiogroup" aria-label="Level selection"></div>
         </div>
 
-        <button id="play-btn" class="play-btn" type="button">Play</button>
+        <div class="menu-actions">
+          <button id="play-btn" class="play-btn" type="button">Play</button>
+          <button id="instructions-btn" class="secondary-btn" type="button">Instructions</button>
+        </div>
+      </div>
+    </div>
 
-        <div class="menu-section instructions">
-          <span class="menu-label">Instructions</span>
-          <ul>
-            <li>Choose a mountain wind level above and click <strong>Play</strong>.</li>
-            <li>Watch the roof-mounted cup anemometer spin as wind gusts shift.</li>
-            <li>Monitor the live wind speed readout in the top-left HUD.</li>
-          </ul>
+    <div id="instructions-screen" class="hidden" role="dialog" aria-labelledby="instructions-title">
+      <div class="instructions-card">
+        <h2 id="instructions-title" class="menu-title">How to Play</h2>
+        <p class="menu-subtitle">Keep the gondola balanced and the anemometer accurate across changing mountain winds.</p>
+
+        <div class="instructions-grid">
+          <section class="instruction-item">
+            <h3>1. Rotor Angle Adjustment</h3>
+            <p>
+              Tilt the roof-mounted rotor to match shifting wind direction. Keep it angled into steady breezes for accurate readings, and feather it during strong gusts to cut drag and prevent overspeeding.
+            </p>
+          </section>
+
+          <section class="instruction-item">
+            <h3>2. Wind Gauge Balancing</h3>
+            <p>
+              Watch the live <strong>WIND</strong> readout (m/s) and the spinning orange cups. React early when gusts climb toward the red zone by easing off the rotor angle to keep the gauge balanced.
+            </p>
+          </section>
+
+          <section class="instruction-item">
+            <h3>3. Rising Water Management</h3>
+            <p>
+              Monitor water buildup inside the ballast/cabin tank. Retain controlled water weight during heavy crosswinds to stabilize the gondola, and drain excess water before levels rise too high or overload the cable.
+            </p>
+          </section>
+
+          <section class="instruction-item">
+            <h3>4. Cable Sway Control</h3>
+            <p>
+              Mid-span sections sway most when hit by gusts. Anticipate peak wind waves, lower drag before impact, and balance weight smoothly so the cabin stays within a safe tilt angle between towers.
+            </p>
+          </section>
+        </div>
+
+        <div class="menu-actions">
+          <button id="instructions-back-btn" class="secondary-btn" type="button">Back to Menu</button>
+          <button id="instructions-play-btn" class="play-btn" type="button">Play</button>
         </div>
       </div>
     </div>
