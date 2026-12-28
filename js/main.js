@@ -8,6 +8,7 @@ const hudEl = document.getElementById("hud");
 const hudLevelEl = document.getElementById("hud-level");
 const windSpeedEl = document.getElementById("wind-speed");
 const windGaugeFillEl = document.getElementById("wind-gauge-fill");
+const crosswindReadoutEl = document.getElementById("crosswind-readout");
 const rotorAngleEl = document.getElementById("rotor-angle");
 const rotorAngleMarkerEl = document.getElementById("rotor-angle-marker");
 const waterLevelEl = document.getElementById("water-level");
@@ -264,6 +265,10 @@ function updateHud() {
     const windPct = Math.max(0, Math.min(100, (state.windSpeed / 22) * 100));
     windGaugeFillEl.style.width = `${windPct.toFixed(1)}%`;
   }
+  if (crosswindReadoutEl) {
+    const arrow = state.crosswind >= 0 ? "→" : "←";
+    crosswindReadoutEl.textContent = `${arrow} ${Math.abs(state.crosswind).toFixed(1)} m/s`;
+  }
   if (rotorAngleEl) {
     const roundedAngle = Math.round(state.rotorAngleDeg);
     const sign = roundedAngle > 0 ? "+" : "";
@@ -340,8 +345,11 @@ function update(dt) {
   const { wind } = level;
   const gust = Math.sin(state.time * wind.GUST_FREQUENCY) * wind.GUST_AMPLITUDE;
   state.ambientWind = Math.max(0, wind.BASE_SPEED + gust);
+  // Predictable crosswind wave scaled by level difficulty (index + crosswindScale)
+  const difficultyFactor = 1 + state.selectedLevelIndex * 0.2;
   const crosswindScale = level.crosswindScale ?? 1.0;
-  state.crosswind = Math.sin(state.time * 0.42) * (0.9 + wind.GUST_AMPLITUDE * 0.45) * crosswindScale;
+  const crosswindFreq = 0.28 + state.selectedLevelIndex * 0.06;
+  state.crosswind = Math.sin(state.time * crosswindFreq) * (0.8 + wind.GUST_AMPLITUDE * 0.35) * crosswindScale * difficultyFactor;
 
   // Adjust selected tower's rotor angle with Left/Right (or A/D) while playing
   if (state.mode === "playing") {
