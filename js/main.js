@@ -29,6 +29,7 @@ const state = {
   time: 0,
   mode: "menu",
   selectedLevelIndex: 0,
+  ambientWind: CONFIG.LEVELS[0].wind.BASE_SPEED,
   windSpeed: CONFIG.LEVELS[0].wind.BASE_SPEED,
   rotorAngleDeg: 0,
   towerRotorAngles: [0, 0, 0],
@@ -120,52 +121,25 @@ function resizeCanvas() {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 }
 
-function update(dt) {
-  state.time += dt;
+function getCatchFactor(angleDeg) {
+  const angleRad = (angleDeg * Math.PI) / 180;
+  return Math.max(0.15, Math.cos(angleRad));
+}
 
-  // Placeholder wind oscillation driven by the selected level
-  const { wind } = getActiveLevel();
-  const gust = Math.sin(state.time * wind.GUST_FREQUENCY) * wind.GUST_AMPLITUDE;
-  state.windSpeed = Math.max(0, wind.BASE_SPEED + gust);
+function recalculateWindReading() {
+  const catchFactor = getCatchFactor(state.rotorAngleDeg);
+  state.windSpeed = state.ambientWind * catchFactor;
 
-  // Spin the anemometer cups proportionally to wind speed
-  state.anemometerAngle += state.windSpeed * 0.75 * dt;
-
-  // Gentle gondola sway driven by wind
-  state.gondolaSway = Math.sin(state.time * 1.1) * (0.02 + state.windSpeed * 0.008);
-
-  // Adjust rotor angle with Left/Right (or A/D) while playing
-  if (state.mode === "playing") {
-    const turnRate = CONFIG.ROTOR.TURN_RATE;
-    if (state.keys.left) {
-      state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg - turnRate * dt);
-    }
-    if (state.keys.right) {
-      state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg + turnRate * dt);
-    }
-  }
-
-  // Spin each tower's cable-sheave cup rotors according to its adjustable angle
-  const angleRad = (state.rotorAngleDeg * Math.PI) / 180;
-  const catchFactor = Math.max(0.2, Math.cos(angleRad));
-  for (let i = 0; i < state.towerRotorAngles.length; i++) {
-    state.towerRotorAngles[i] = state.rotorAngleDeg;
-    state.towerRotorSpins[i] += state.windSpeed * 0.7 * catchFactor * dt;
-  }
-
-  // Placeholder water level telemetry for the HUD gauge
-  state.waterLevel = Math.max(0, Math.min(100, 28 + Math.sin(state.time * 0.25) * 18 + state.windSpeed * 1.6));
-
-  // Derive game status from wind & water thresholds
-  if (state.windSpeed >= 16 || state.waterLevel >= 80) {
+  if (state.windSpeed >= 14 || state.waterLevel >= 80) {
     state.gameStatus = "CRITICAL";
-  } else if (state.windSpeed >= 11 || state.waterLevel >= 60) {
+  } else if (state.windSpeed >= 9.5 || state.waterLevel >= 60) {
     state.gameStatus = "CAUTION";
   } else {
     state.gameStatus = "NOMINAL";
   }
+}
 
-  // Update HUD readouts & visual gauges
+function updateHud() {
   if (windSpeedEl) {
     windSpeedEl.textContent = `${state.windSpeed.toFixed(1)} m/s`;
   }
@@ -194,6 +168,45 @@ function update(dt) {
     gameStatusEl.textContent = state.gameStatus;
     gameStatusEl.className = `hud-status status-${state.gameStatus.toLowerCase()}`;
   }
+}
+
+function update(dt) {
+  state.time += dt;
+
+  // Ambient wind oscillation driven by the selected level
+  const { wind } = getActiveLevel();
+  const gust = Math.sin(state.time * wind.GUST_FREQUENCY) * wind.GUST_AMPLITUDE;
+  state.ambientWind = Math.max(0, wind.BASE_SPEED + gust);
+
+  // Adjust rotor angle with Left/Right (or A/D) while playing
+  if (state.mode === "playing") {
+    const turnRate = CONFIG.ROTOR.TURN_RATE;
+    if (state.keys.left) {
+      state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg - turnRate * dt);
+    }
+    if (state.keys.right) {
+      state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg + turnRate * dt);
+    }
+  }
+
+  // Calculate measured wind-speed reading from ambient wind and rotor angle
+  recalculateWindReading();
+
+  // Spin the roof anemometer & tower cable-sheave cup rotors using the effective reading
+  state.anemometerAngle += state.windSpeed * 0.75 * dt;
+  for (let i = 0; i < state.towerRotorAngles.length; i++) {
+    state.towerRotorAngles[i] = state.rotorAngleDeg;
+    state.towerRotorSpins[i] += state.windSpeed * 0.7 * dt;
+  }
+
+  // Gentle gondola sway driven by effective wind load
+  state.gondolaSway = Math.sin(state.time * 1.1) * (0.02 + state.windSpeed * 0.008);
+
+  // Placeholder water level telemetry for the HUD gauge
+  state.waterLevel = Math.max(0, Math.min(100, 28 + Math.sin(state.time * 0.25) * 18 + state.windSpeed * 1.6));
+
+  // Update HUD readouts & visual gauges
+  updateHud();
 
   state.fpsAccumTime += dt;
   state.fpsFrames += 1;
@@ -353,6 +366,8 @@ function init() {
     const dx = event.clientX - state.pointer.lastX;
     state.pointer.lastX = event.clientX;
     state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg + dx * CONFIG.ROTOR.DRAG_SCALE);
+    recalculateWindReading();
+    updateHud();
   });
 
   const endDrag = (event) => {
@@ -375,6 +390,8 @@ function init() {
       state.rotorAngleDeg = clampRotorAngle(
         state.rotorAngleDeg - direction * CONFIG.ROTOR.WHEEL_STEP
       );
+      recalculateWindReading();
+      updateHud();
     },
     { passive: false }
   );
