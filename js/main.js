@@ -269,11 +269,13 @@ function updateHud() {
 function update(dt) {
   state.time += dt;
 
-  // Ambient wind and mild crosswind oscillation driven by the selected level
-  const { wind } = getActiveLevel();
+  // Ambient wind and crosswind oscillation driven by the selected level
+  const level = getActiveLevel();
+  const { wind } = level;
   const gust = Math.sin(state.time * wind.GUST_FREQUENCY) * wind.GUST_AMPLITUDE;
   state.ambientWind = Math.max(0, wind.BASE_SPEED + gust);
-  state.crosswind = Math.sin(state.time * 0.42) * (0.9 + wind.GUST_AMPLITUDE * 0.45);
+  const crosswindScale = level.crosswindScale ?? 1.0;
+  state.crosswind = Math.sin(state.time * 0.42) * (0.9 + wind.GUST_AMPLITUDE * 0.45) * crosswindScale;
 
   // Adjust selected tower's rotor angle with Left/Right (or A/D) while playing
   if (state.mode === "playing") {
@@ -315,7 +317,8 @@ function update(dt) {
     state.waterRiseTimer += dt;
     if (state.waterRiseTimer >= 10) {
       state.waterRiseTimer -= 10;
-      state.targetWaterLevel = Math.min(100, state.targetWaterLevel + 12);
+      const step = level.waterRiseStep ?? 12;
+      state.targetWaterLevel = Math.min(100, state.targetWaterLevel + step);
     }
     state.waterLevel += (state.targetWaterLevel - state.waterLevel) * Math.min(1, dt * 1.4);
   }
