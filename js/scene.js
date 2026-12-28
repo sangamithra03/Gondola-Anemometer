@@ -512,27 +512,58 @@ function drawRisingWater(ctx, w, h, time, waterLevel) {
   ctx.restore();
 }
 
-export function drawEnvironment(ctx, w, h, time, rotorState = null) {
+let bgCacheCanvas = null;
+let bgCacheW = 0;
+let bgCacheH = 0;
+
+function ensureBackgroundCache(w, h) {
+  if (bgCacheCanvas && bgCacheW === w && bgCacheH === h) {
+    return bgCacheCanvas;
+  }
+
+  bgCacheCanvas = document.createElement("canvas");
+  bgCacheCanvas.width = Math.max(1, Math.floor(w));
+  bgCacheCanvas.height = Math.max(1, Math.floor(h));
+  bgCacheW = w;
+  bgCacheH = h;
+
+  const bctx = bgCacheCanvas.getContext("2d");
+
   // Clear sky gradient
-  const sky = ctx.createLinearGradient(0, 0, 0, h);
+  const sky = bctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, CONFIG.COLORS.SKY_TOP);
   sky.addColorStop(0.55, CONFIG.COLORS.SKY_MID);
   sky.addColorStop(1, CONFIG.COLORS.SKY_BOTTOM);
-  ctx.fillStyle = sky;
-  ctx.fillRect(0, 0, w, h);
+  bctx.fillStyle = sky;
+  bctx.fillRect(0, 0, w, h);
 
   // Subtle sun & atmospheric glow
   const sunX = w * 0.2;
   const sunY = h * 0.2;
-  ctx.fillStyle = CONFIG.COLORS.SUN_GLOW;
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, 56, 0, Math.PI * 2);
-  ctx.fill();
+  bctx.fillStyle = CONFIG.COLORS.SUN_GLOW;
+  bctx.beginPath();
+  bctx.arc(sunX, sunY, 56, 0, Math.PI * 2);
+  bctx.fill();
 
-  ctx.fillStyle = CONFIG.COLORS.SUN;
-  ctx.beginPath();
-  ctx.arc(sunX, sunY, 22, 0, Math.PI * 2);
-  ctx.fill();
+  bctx.fillStyle = CONFIG.COLORS.SUN;
+  bctx.beginPath();
+  bctx.arc(sunX, sunY, 22, 0, Math.PI * 2);
+  bctx.fill();
+
+  // Layered mountain background
+  drawRidge(bctx, FAR_PEAKS, w, h, CONFIG.COLORS.MOUNTAIN_FAR);
+  drawSnowCaps(bctx, FAR_PEAKS, w, h);
+  drawRidge(bctx, MID_RIDGE, w, h, CONFIG.COLORS.MOUNTAIN_MID);
+  drawRidge(bctx, NEAR_SLOPE, w, h, CONFIG.COLORS.MOUNTAIN_NEAR);
+  drawTrees(bctx, w, h);
+
+  return bgCacheCanvas;
+}
+
+export function drawEnvironment(ctx, w, h, time, rotorState = null) {
+  // Blit cached static sky, sun, mountains & trees in a single draw call
+  const bg = ensureBackgroundCache(w, h);
+  ctx.drawImage(bg, 0, 0, w, h);
 
   // Gently drifting high-altitude clouds
   for (const c of CLOUDS) {
@@ -542,13 +573,6 @@ export function drawEnvironment(ctx, w, h, time, rotorState = null) {
 
   // Subtle crosswind streaks across the valley
   drawCrosswindStreaks(ctx, w, h, time, rotorState?.crosswind ?? 0);
-
-  // Layered mountain background
-  drawRidge(ctx, FAR_PEAKS, w, h, CONFIG.COLORS.MOUNTAIN_FAR);
-  drawSnowCaps(ctx, FAR_PEAKS, w, h);
-  drawRidge(ctx, MID_RIDGE, w, h, CONFIG.COLORS.MOUNTAIN_MID);
-  drawRidge(ctx, NEAR_SLOPE, w, h, CONFIG.COLORS.MOUNTAIN_NEAR);
-  drawTrees(ctx, w, h);
 
   // Stations & towers
   drawStation(ctx, STATIONS.valley.x * w, STATIONS.valley.groundY * h, true);

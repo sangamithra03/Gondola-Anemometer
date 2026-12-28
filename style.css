@@ -24,6 +24,8 @@ body {
   display: block;
   width: 100%;
   height: 100%;
+  touch-action: none;
+  cursor: ew-resize;
 }
 
 .hidden {
@@ -507,6 +509,48 @@ body {
   font-size: 13px;
   line-height: 1.5;
   color: rgba(240, 246, 252, 0.84);
+}
+
+@media (max-width: 768px) {
+  #hud {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+    gap: 6px;
+  }
+
+  .hud-card {
+    padding: 6px 8px;
+    min-width: 0;
+  }
+
+  .hud-card-gauge {
+    min-width: 118px;
+  }
+
+  .hud-card-towers {
+    min-width: 100%;
+  }
+
+  .hud-btn {
+    padding: 7px 10px;
+    font-size: 12px;
+  }
+
+  .menu-card,
+  .instructions-card {
+    padding: 20px;
+  }
+
+  .level-list {
+    grid-template-columns: 1fr;
+  }
+
+  .tutorial-banner {
+    bottom: 12px;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
 }
 
 @media (max-width: 600px) {
