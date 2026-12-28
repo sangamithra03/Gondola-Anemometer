@@ -398,6 +398,25 @@ body {
   transform: scale(0.98);
 }
 
+#pause-screen {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(11, 22, 34, 0.45);
+  backdrop-filter: blur(4px);
+}
+
+.pause-card {
+  max-width: 340px;
+}
+
+.pause-actions {
+  flex-direction: column;
+}
+
 #instructions-screen {
   position: absolute;
   inset: 0;

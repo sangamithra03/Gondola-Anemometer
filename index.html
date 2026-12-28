@@ -84,7 +84,21 @@
         <span id="fps-counter" class="hud-value hud-value-sm">60</span>
       </div>
 
+      <button id="pause-btn" class="hud-btn" type="button">Pause</button>
+      <button id="restart-btn" class="hud-btn" type="button">Restart</button>
       <button id="menu-btn" class="hud-btn" type="button">Menu</button>
+    </div>
+
+    <div id="pause-screen" class="hidden" role="dialog" aria-labelledby="pause-title">
+      <div class="menu-card pause-card">
+        <h2 id="pause-title" class="menu-title">Paused</h2>
+        <p class="menu-subtitle">Simulation frozen. Ready when you are.</p>
+        <div class="menu-actions pause-actions">
+          <button id="resume-btn" class="play-btn" type="button">Resume</button>
+          <button id="pause-restart-btn" class="secondary-btn" type="button">Restart</button>
+          <button id="pause-menu-btn" class="secondary-btn" type="button">Main Menu</button>
+        </div>
+      </div>
     </div>
 
     <div id="tutorial-banner" class="tutorial-banner hidden" role="status" aria-live="polite">

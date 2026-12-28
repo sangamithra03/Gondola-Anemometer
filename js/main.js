@@ -24,11 +24,17 @@ const tutorialTextEl = document.getElementById("tutorial-text");
 const fpsCounterEl = document.getElementById("fps-counter");
 const menuEl = document.getElementById("main-menu");
 const instructionsEl = document.getElementById("instructions-screen");
+const pauseScreenEl = document.getElementById("pause-screen");
 const levelListEl = document.getElementById("level-list");
 const playBtn = document.getElementById("play-btn");
 const instructionsBtn = document.getElementById("instructions-btn");
 const instructionsBackBtn = document.getElementById("instructions-back-btn");
 const instructionsPlayBtn = document.getElementById("instructions-play-btn");
+const pauseBtn = document.getElementById("pause-btn");
+const restartBtn = document.getElementById("restart-btn");
+const resumeBtn = document.getElementById("resume-btn");
+const pauseRestartBtn = document.getElementById("pause-restart-btn");
+const pauseMenuBtn = document.getElementById("pause-menu-btn");
 const menuBtn = document.getElementById("menu-btn");
 
 const state = {
@@ -184,26 +190,66 @@ function renderLevelButtons() {
   });
 }
 
-function startGame() {
+function resetLevelState() {
   const level = getActiveLevel();
-  state.mode = "playing";
+  state.time = 0;
+  state.ambientWind = level.wind.BASE_SPEED;
   state.windSpeed = level.wind.BASE_SPEED;
+  state.crosswind = 0;
+  state.cableSwayPx = 0;
+  state.gondolaSway = 0;
+  state.selectedTowerIndex = 0;
+  state.rotorAngleDeg = 0;
+  state.towerRotorAngles = [0, 0, 0, 0];
+  state.towerRotorSpins = [0, 1.1, 2.2, 3.3];
+  state.angleChangeFlash = 0;
   state.waterLevel = 12;
   state.targetWaterLevel = 12;
   state.waterRiseTimer = 0;
   state.remainingTime = Math.max(50, 90 - state.selectedLevelIndex * 8);
   state.elapsedTime = 0;
   state.levelRewarded = false;
+  state.keys.left = false;
+  state.keys.right = false;
+  recalculateWindReading();
+  updateHud();
+}
+
+function startGame() {
+  const level = getActiveLevel();
+  state.mode = "playing";
+  resetLevelState();
   if (hudLevelEl) hudLevelEl.textContent = level.name;
   if (menuEl) menuEl.classList.add("hidden");
   if (instructionsEl) instructionsEl.classList.add("hidden");
+  if (pauseScreenEl) pauseScreenEl.classList.add("hidden");
   if (hudEl) hudEl.classList.remove("hidden");
+}
+
+function pauseGame() {
+  if (state.mode !== "playing") return;
+  state.mode = "paused";
+  state.keys.left = false;
+  state.keys.right = false;
+  if (pauseScreenEl) pauseScreenEl.classList.remove("hidden");
+}
+
+function resumeGame() {
+  if (state.mode !== "paused") return;
+  state.mode = "playing";
+  state.lastFrameTime = 0;
+  if (pauseScreenEl) pauseScreenEl.classList.add("hidden");
+}
+
+function restartLevel() {
+  startGame();
 }
 
 function showMenu() {
   state.mode = "menu";
   if (hudEl) hudEl.classList.add("hidden");
   if (instructionsEl) instructionsEl.classList.add("hidden");
+  if (pauseScreenEl) pauseScreenEl.classList.add("hidden");
   if (menuEl) menuEl.classList.remove("hidden");
 }
 
@@ -211,6 +257,7 @@ function showInstructions() {
   state.mode = "instructions";
   if (hudEl) hudEl.classList.add("hidden");
   if (menuEl) menuEl.classList.add("hidden");
+  if (pauseScreenEl) pauseScreenEl.classList.add("hidden");
   if (instructionsEl) instructionsEl.classList.remove("hidden");
 }
 
@@ -385,6 +432,9 @@ function updateHud() {
 }
 
 function update(dt) {
+  if (state.mode === "paused") {
+    return;
+  }
   state.time += dt;
 
   // Ambient wind and crosswind oscillation driven by the selected level
@@ -595,6 +645,11 @@ function init() {
   if (instructionsBtn) instructionsBtn.addEventListener("click", showInstructions);
   if (instructionsBackBtn) instructionsBackBtn.addEventListener("click", showMenu);
   if (instructionsPlayBtn) instructionsPlayBtn.addEventListener("click", startGame);
+  if (pauseBtn) pauseBtn.addEventListener("click", pauseGame);
+  if (restartBtn) restartBtn.addEventListener("click", restartLevel);
+  if (resumeBtn) resumeBtn.addEventListener("click", resumeGame);
+  if (pauseRestartBtn) pauseRestartBtn.addEventListener("click", restartLevel);
+  if (pauseMenuBtn) pauseMenuBtn.addEventListener("click", showMenu);
   if (menuBtn) menuBtn.addEventListener("click", showMenu);
 
   if (towerReadingsEl) {
@@ -612,8 +667,21 @@ function init() {
   }
 
   window.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && state.mode === "instructions") {
-      showMenu();
+    if (event.key === "Escape") {
+      if (state.mode === "instructions") {
+        showMenu();
+      } else if (state.mode === "playing") {
+        pauseGame();
+      } else if (state.mode === "paused") {
+        resumeGame();
+      }
+    }
+    if ((event.key === "p" || event.key === "P") && (state.mode === "playing" || state.mode === "paused")) {
+      if (state.mode === "playing") pauseGame();
+      else resumeGame();
+    }
+    if ((event.key === "r" || event.key === "R") && (state.mode === "playing" || state.mode === "paused")) {
+      restartLevel();
     }
     if (state.mode === "playing") {
       const count = getActiveLevel().towerCount ?? 3;
