@@ -15,6 +15,8 @@ const waterLevelEl = document.getElementById("water-level");
 const waterGaugeFillEl = document.getElementById("water-gauge-fill");
 const towerReadingsEl = document.getElementById("tower-readings");
 const equalizeBadgeEl = document.getElementById("equalize-badge");
+const hudScoreEl = document.getElementById("hud-score");
+const hudTimeEl = document.getElementById("hud-time");
 const gameStatusEl = document.getElementById("game-status");
 const tutorialBannerEl = document.getElementById("tutorial-banner");
 const tutorialTitleEl = document.getElementById("tutorial-title");
@@ -53,6 +55,10 @@ const state = {
   waterLevel: 12,
   targetWaterLevel: 12,
   waterRiseTimer: 0,
+  score: 0,
+  remainingTime: 90,
+  elapsedTime: 0,
+  levelRewarded: false,
   gameStatus: "NOMINAL",
   anemometerAngle: 0,
   gondolaSway: 0,
@@ -96,10 +102,28 @@ function saveProgress() {
   }
 }
 
+function formatTime(seconds) {
+  const clamped = Math.max(0, Math.ceil(seconds));
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+}
+
 function markCurrentLevelCompleted() {
   const level = getActiveLevel();
   const alreadyCompleted = state.completedLevels.has(level.id);
   const prevUnlocked = state.unlockedLevelIndex;
+
+  // Award score once per level attempt based on accuracy and remaining time
+  if (!state.levelRewarded && state.towerWindReadings.length > 0) {
+    const tolerance = level.equalizeTolerance ?? CONFIG.EQUALIZE_TOLERANCE;
+    const spread = Math.max(...state.towerWindReadings) - Math.min(...state.towerWindReadings);
+    const accuracyRatio = Math.max(0, 1 - spread / Math.max(0.01, tolerance));
+    const accuracyBonus = Math.round(accuracyRatio * 500);
+    const timeBonus = Math.round(state.remainingTime * 10);
+    state.score += 250 + accuracyBonus + timeBonus;
+    state.levelRewarded = true;
+  }
 
   state.completedLevels.add(level.id);
   if (state.selectedLevelIndex + 1 < CONFIG.LEVELS.length) {
@@ -167,6 +191,9 @@ function startGame() {
   state.waterLevel = 12;
   state.targetWaterLevel = 12;
   state.waterRiseTimer = 0;
+  state.remainingTime = Math.max(50, 90 - state.selectedLevelIndex * 8);
+  state.elapsedTime = 0;
+  state.levelRewarded = false;
   if (hudLevelEl) hudLevelEl.textContent = level.name;
   if (menuEl) menuEl.classList.add("hidden");
   if (instructionsEl) instructionsEl.classList.add("hidden");
@@ -345,6 +372,12 @@ function updateHud() {
       equalizeBadgeEl.className = "hud-status status-caution";
     }
   }
+  if (hudScoreEl) {
+    hudScoreEl.textContent = String(state.score);
+  }
+  if (hudTimeEl) {
+    hudTimeEl.textContent = formatTime(state.remainingTime);
+  }
   if (gameStatusEl) {
     gameStatusEl.textContent = state.gameStatus;
     gameStatusEl.className = `hud-status status-${state.gameStatus.toLowerCase()}`;
@@ -399,6 +432,12 @@ function update(dt) {
 
   // Gentle gondola sway driven by effective wind load
   state.gondolaSway = Math.sin(state.time * 1.1) * (0.02 + state.windSpeed * 0.008);
+
+  // Track elapsed/remaining time while playing
+  if (state.mode === "playing") {
+    state.elapsedTime += dt;
+    state.remainingTime = Math.max(0, state.remainingTime - dt);
+  }
 
   // Rising water increases every 10 seconds while playing, gradually submerging lower levers
   if (state.mode === "playing") {
