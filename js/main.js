@@ -34,6 +34,8 @@ const state = {
   time: 0,
   mode: "menu",
   selectedLevelIndex: 0,
+  unlockedLevelIndex: 0,
+  completedLevels: new Set(),
   ambientWind: CONFIG.LEVELS[0].wind.BASE_SPEED,
   crosswind: 0,
   cableSwayPx: 0,
@@ -58,6 +60,60 @@ const state = {
   fpsFrames: 0,
 };
 
+const PROGRESS_STORAGE_KEY = "gondola-anemometer-progress";
+
+function loadProgress() {
+  try {
+    const raw = window.localStorage.getItem(PROGRESS_STORAGE_KEY);
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    if (typeof data.unlockedLevelIndex === "number") {
+      state.unlockedLevelIndex = Math.max(
+        0,
+        Math.min(CONFIG.LEVELS.length - 1, data.unlockedLevelIndex)
+      );
+    }
+    if (Array.isArray(data.completedLevels)) {
+      state.completedLevels = new Set(data.completedLevels);
+    }
+  } catch {
+    // Ignore storage read errors
+  }
+}
+
+function saveProgress() {
+  try {
+    window.localStorage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({
+        unlockedLevelIndex: state.unlockedLevelIndex,
+        completedLevels: Array.from(state.completedLevels),
+      })
+    );
+  } catch {
+    // Ignore storage write errors
+  }
+}
+
+function markCurrentLevelCompleted() {
+  const level = getActiveLevel();
+  const alreadyCompleted = state.completedLevels.has(level.id);
+  const prevUnlocked = state.unlockedLevelIndex;
+
+  state.completedLevels.add(level.id);
+  if (state.selectedLevelIndex + 1 < CONFIG.LEVELS.length) {
+    state.unlockedLevelIndex = Math.max(
+      state.unlockedLevelIndex,
+      state.selectedLevelIndex + 1
+    );
+  }
+
+  if (!alreadyCompleted || state.unlockedLevelIndex !== prevUnlocked) {
+    saveProgress();
+    renderLevelButtons();
+  }
+}
+
 function clampRotorAngle(deg) {
   return Math.max(CONFIG.ROTOR.MIN_ANGLE, Math.min(CONFIG.ROTOR.MAX_ANGLE, deg));
 }
@@ -71,27 +127,33 @@ function renderLevelButtons() {
   levelListEl.innerHTML = "";
 
   CONFIG.LEVELS.forEach((level, index) => {
+    const isUnlocked = index <= state.unlockedLevelIndex;
+    const isCompleted = state.completedLevels.has(level.id);
+
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = `level-btn${index === state.selectedLevelIndex ? " active" : ""}`;
+    btn.disabled = !isUnlocked;
+    btn.className = `level-btn${index === state.selectedLevelIndex ? " active" : ""}${isCompleted ? " completed" : ""}`;
     btn.setAttribute("role", "radio");
     btn.setAttribute("aria-checked", String(index === state.selectedLevelIndex));
 
     const name = document.createElement("span");
     name.className = "level-btn-name";
-    name.textContent = level.name;
+    name.textContent = isCompleted ? `✓ ${level.name}` : level.name;
 
     const desc = document.createElement("span");
     desc.className = "level-btn-desc";
-    desc.textContent = level.description;
+    desc.textContent = isUnlocked ? level.description : "Locked";
 
     btn.appendChild(name);
     btn.appendChild(desc);
 
-    btn.addEventListener("click", () => {
-      state.selectedLevelIndex = index;
-      renderLevelButtons();
-    });
+    if (isUnlocked) {
+      btn.addEventListener("click", () => {
+        state.selectedLevelIndex = index;
+        renderLevelButtons();
+      });
+    }
 
     levelListEl.appendChild(btn);
   });
@@ -166,6 +228,10 @@ function recalculateWindReading() {
   const minReading = Math.min(...state.towerWindReadings);
   const maxReading = Math.max(...state.towerWindReadings);
   state.gaugesEqualized = (maxReading - minReading) <= tolerance;
+
+  if (state.mode === "playing" && state.gaugesEqualized) {
+    markCurrentLevelCompleted();
+  }
 
   if (state.windSpeed >= 14 || state.waterLevel >= 80) {
     state.gameStatus = "CRITICAL";
@@ -451,6 +517,7 @@ function gameLoop(timestamp) {
 }
 
 function init() {
+  loadProgress();
   renderLevelButtons();
   if (playBtn) playBtn.addEventListener("click", startGame);
   if (instructionsBtn) instructionsBtn.addEventListener("click", showInstructions);
