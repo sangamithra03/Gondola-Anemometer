@@ -125,18 +125,39 @@ body {
 }
 
 .hud-card-towers {
-  min-width: 196px;
+  min-width: 244px;
 }
 
 .tower-readings {
   display: flex;
   justify-content: space-between;
-  gap: 10px;
-  margin-top: 4px;
-  font-size: 12px;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.tower-pill {
+  pointer-events: auto;
+  flex: 1;
+  padding: 4px 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(240, 246, 252, 0.9);
+  font-size: 11px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  color: rgba(240, 246, 252, 0.9);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.tower-pill:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.tower-pill.active {
+  background: rgba(56, 189, 248, 0.25);
+  border-color: #38bdf8;
+  color: #ffffff;
 }
 
 .hud-status {

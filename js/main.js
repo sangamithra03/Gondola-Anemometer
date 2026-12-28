@@ -37,6 +37,7 @@ const state = {
   ambientWind: CONFIG.LEVELS[0].wind.BASE_SPEED,
   windSpeed: CONFIG.LEVELS[0].wind.BASE_SPEED,
   rotorAngleDeg: 0,
+  selectedTowerIndex: 0,
   towerRotorAngles: [0, 0, 0],
   towerRotorSpins: [0, 1.1, 2.2],
   towerWindReadings: [0, 0, 0],
@@ -138,11 +139,22 @@ function recalculateWindReading() {
   const level = getActiveLevel();
   const factors = level.towerWindFactors || CONFIG.TOWER_WIND_FACTORS;
   const tolerance = level.equalizeTolerance ?? CONFIG.EQUALIZE_TOLERANCE;
-  const catchFactor = getCatchFactor(state.rotorAngleDeg);
-  state.windSpeed = state.ambientWind * catchFactor;
 
-  // Check wind-speed readings across active towers for this level
-  state.towerWindReadings = factors.map((factor) => state.windSpeed * factor);
+  // Keep selected tower index inside the active tower count
+  if (state.selectedTowerIndex >= factors.length) {
+    state.selectedTowerIndex = 0;
+  }
+
+  // Calculate independent wind-speed reading for each tower from its own rotor angle
+  state.towerWindReadings = factors.map((factor, i) => {
+    const catchFactor = getCatchFactor(state.towerRotorAngles[i] ?? 0);
+    return state.ambientWind * factor * catchFactor;
+  });
+
+  // Primary displayed angle & reading reflect the currently selected tower
+  state.rotorAngleDeg = state.towerRotorAngles[state.selectedTowerIndex] ?? 0;
+  state.windSpeed = state.towerWindReadings[state.selectedTowerIndex] ?? state.ambientWind;
+
   const minReading = Math.min(...state.towerWindReadings);
   const maxReading = Math.max(...state.towerWindReadings);
   state.gaugesEqualized = (maxReading - minReading) <= tolerance;
@@ -154,6 +166,20 @@ function recalculateWindReading() {
   } else {
     state.gameStatus = "NOMINAL";
   }
+}
+
+function setSelectedTowerAngle(nextDeg) {
+  const clamped = clampRotorAngle(nextDeg);
+  const idx = state.selectedTowerIndex;
+  if (clamped !== state.towerRotorAngles[idx]) {
+    state.towerRotorAngles[idx] = clamped;
+    state.rotorAngleDeg = clamped;
+    state.angleChangeFlash = 1;
+    recalculateWindReading();
+    updateHud();
+    return true;
+  }
+  return false;
 }
 
 function updateHud() {
@@ -182,13 +208,14 @@ function updateHud() {
     waterGaugeFillEl.style.width = `${state.waterLevel.toFixed(1)}%`;
   }
   if (towerReadingsEl) {
-    const spans = towerReadingsEl.querySelectorAll("span");
-    spans.forEach((span, i) => {
+    const buttons = towerReadingsEl.querySelectorAll(".tower-pill");
+    buttons.forEach((btn, i) => {
       if (i < state.towerWindReadings.length) {
-        span.classList.remove("hidden");
-        span.textContent = `T${i + 1}: ${state.towerWindReadings[i].toFixed(1)}`;
+        btn.classList.remove("hidden");
+        btn.classList.toggle("active", i === state.selectedTowerIndex);
+        btn.textContent = `T${i + 1}: ${state.towerWindReadings[i].toFixed(1)}`;
       } else {
-        span.classList.add("hidden");
+        btn.classList.add("hidden");
       }
     });
   }
@@ -239,18 +266,15 @@ function update(dt) {
   const gust = Math.sin(state.time * wind.GUST_FREQUENCY) * wind.GUST_AMPLITUDE;
   state.ambientWind = Math.max(0, wind.BASE_SPEED + gust);
 
-  // Adjust rotor angle with Left/Right (or A/D) while playing
+  // Adjust selected tower's rotor angle with Left/Right (or A/D) while playing
   if (state.mode === "playing") {
-    const prevAngle = state.rotorAngleDeg;
     const turnRate = CONFIG.ROTOR.TURN_RATE;
+    const current = state.towerRotorAngles[state.selectedTowerIndex] ?? 0;
     if (state.keys.left) {
-      state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg - turnRate * dt);
+      setSelectedTowerAngle(current - turnRate * dt);
     }
     if (state.keys.right) {
-      state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg + turnRate * dt);
-    }
-    if (state.rotorAngleDeg !== prevAngle) {
-      state.angleChangeFlash = 1;
+      setSelectedTowerAngle(current + turnRate * dt);
     }
   }
 
@@ -259,14 +283,14 @@ function update(dt) {
     state.angleChangeFlash = Math.max(0, state.angleChangeFlash - dt * 2.8);
   }
 
-  // Calculate measured wind-speed reading from ambient wind and rotor angle
+  // Calculate independent wind-speed readings across all towers
   recalculateWindReading();
 
-  // Spin the roof anemometer & tower cable-sheave cup rotors using the effective reading
+  // Spin the roof anemometer & each tower's cup rotors using its own reading
   state.anemometerAngle += state.windSpeed * 0.75 * dt;
-  for (let i = 0; i < state.towerRotorAngles.length; i++) {
-    state.towerRotorAngles[i] = state.rotorAngleDeg;
-    state.towerRotorSpins[i] += state.windSpeed * 0.7 * dt;
+  for (let i = 0; i < state.towerRotorSpins.length; i++) {
+    const towerSpeed = state.towerWindReadings[i] ?? state.windSpeed;
+    state.towerRotorSpins[i] += towerSpeed * 0.7 * dt;
   }
 
   // Gentle gondola sway driven by effective wind load
@@ -375,6 +399,8 @@ function render() {
 
   drawEnvironment(ctx, width, height, state.time, {
     towerCount: getActiveLevel().towerCount ?? 3,
+    selectedTower: state.selectedTowerIndex,
+    showSelection: state.mode === "playing",
     angles: state.towerRotorAngles,
     spins: state.towerRotorSpins,
     changeFlash: state.angleChangeFlash,
@@ -405,9 +431,40 @@ function init() {
   if (instructionsPlayBtn) instructionsPlayBtn.addEventListener("click", startGame);
   if (menuBtn) menuBtn.addEventListener("click", showMenu);
 
+  if (towerReadingsEl) {
+    towerReadingsEl.querySelectorAll(".tower-pill").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const idx = Number(btn.dataset.tower);
+        const count = getActiveLevel().towerCount ?? 3;
+        if (idx >= 0 && idx < count) {
+          state.selectedTowerIndex = idx;
+          recalculateWindReading();
+          updateHud();
+        }
+      });
+    });
+  }
+
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && state.mode === "instructions") {
       showMenu();
+    }
+    if (state.mode === "playing") {
+      const count = getActiveLevel().towerCount ?? 3;
+      if (event.key === "1" || event.key === "2" || event.key === "3") {
+        const idx = Number(event.key) - 1;
+        if (idx < count) {
+          state.selectedTowerIndex = idx;
+          recalculateWindReading();
+          updateHud();
+        }
+      }
+      if (event.key === "Tab") {
+        event.preventDefault();
+        state.selectedTowerIndex = (state.selectedTowerIndex + 1) % count;
+        recalculateWindReading();
+        updateHud();
+      }
     }
     if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
       state.keys.left = true;
@@ -438,13 +495,8 @@ function init() {
     if (!state.pointer.dragging || state.mode !== "playing") return;
     const dx = event.clientX - state.pointer.lastX;
     state.pointer.lastX = event.clientX;
-    const nextAngle = clampRotorAngle(state.rotorAngleDeg + dx * CONFIG.ROTOR.DRAG_SCALE);
-    if (nextAngle !== state.rotorAngleDeg) {
-      state.rotorAngleDeg = nextAngle;
-      state.angleChangeFlash = 1;
-      recalculateWindReading();
-      updateHud();
-    }
+    const current = state.towerRotorAngles[state.selectedTowerIndex] ?? 0;
+    setSelectedTowerAngle(current + dx * CONFIG.ROTOR.DRAG_SCALE);
   });
 
   const endDrag = (event) => {
@@ -464,15 +516,8 @@ function init() {
       if (state.mode !== "playing") return;
       event.preventDefault();
       const direction = Math.sign(event.deltaY);
-      const nextAngle = clampRotorAngle(
-        state.rotorAngleDeg - direction * CONFIG.ROTOR.WHEEL_STEP
-      );
-      if (nextAngle !== state.rotorAngleDeg) {
-        state.rotorAngleDeg = nextAngle;
-        state.angleChangeFlash = 1;
-        recalculateWindReading();
-        updateHud();
-      }
+      const current = state.towerRotorAngles[state.selectedTowerIndex] ?? 0;
+      setSelectedTowerAngle(current - direction * CONFIG.ROTOR.WHEEL_STEP);
     },
     { passive: false }
   );

@@ -254,7 +254,7 @@ function drawCupRotor(ctx, x, y, cableAnchorX, cableAnchorY, tiltDeg, spinAngle,
   ctx.restore();
 }
 
-function drawTower(ctx, tower, w, h, rotorTiltDeg = 0, rotorSpinAngle = 0, changeFlash = 0) {
+function drawTower(ctx, tower, w, h, rotorTiltDeg = 0, rotorSpinAngle = 0, changeFlash = 0, isSelected = false) {
   const baseX = tower.x * w;
   const baseY = tower.groundY * h;
   const topY = (tower.groundY - tower.height) * h;
@@ -295,6 +295,15 @@ function drawTower(ctx, tower, w, h, rotorTiltDeg = 0, rotorSpinAngle = 0, chang
     ctx.lineTo(baseX + w1, y1);
     ctx.moveTo(baseX + w0, y0);
     ctx.lineTo(baseX - w1, y1);
+    ctx.stroke();
+  }
+
+  // Selection highlight halo behind the active tower's sheave assembly
+  if (isSelected) {
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.75)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.roundRect(baseX - armHalfW - 10, topY - 30, (armHalfW + 10) * 2, 40, 8);
     ctx.stroke();
   }
 
@@ -408,12 +417,14 @@ export function drawEnvironment(ctx, w, h, time, rotorState = null) {
   drawStation(ctx, STATIONS.summit.x * w, STATIONS.summit.groundY * h, false);
 
   const towerCount = rotorState?.towerCount ?? 3;
+  const selectedTower = rotorState?.selectedTower ?? 0;
   const towers = getTowers(towerCount);
   const changeFlash = rotorState?.changeFlash ?? 0;
   towers.forEach((tower, index) => {
     const tiltDeg = rotorState?.angles?.[index] ?? 0;
     const spinAngle = rotorState?.spins?.[index] ?? time * 2.5;
-    drawTower(ctx, tower, w, h, tiltDeg, spinAngle, changeFlash);
+    const isSelected = Boolean(rotorState?.showSelection) && index === selectedTower;
+    drawTower(ctx, tower, w, h, tiltDeg, spinAngle, isSelected ? changeFlash : 0, isSelected);
   });
 
   // Connecting tramway cables
