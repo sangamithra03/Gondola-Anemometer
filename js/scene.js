@@ -180,7 +180,46 @@ function drawStation(ctx, x, groundY, facingRight) {
   ctx.restore();
 }
 
-function drawTower(ctx, tower, w, h) {
+function drawCupRotor(ctx, x, y, tiltDeg, spinAngle) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate((tiltDeg * Math.PI) / 180);
+
+  // Small mast mounted on the cable-sheave bracket
+  const mastH = 14;
+  ctx.strokeStyle = CONFIG.COLORS.METAL;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(0, -mastH);
+  ctx.stroke();
+
+  // Three spinning anemometer cups
+  const armRadius = 11;
+  const cups = 3;
+  for (let i = 0; i < cups; i++) {
+    const angle = spinAngle + (i * Math.PI * 2) / cups;
+    const cx = Math.cos(angle) * armRadius;
+    const depth = Math.sin(angle);
+    const radius = 2.8 + depth * 0.9;
+
+    ctx.strokeStyle = CONFIG.COLORS.METAL;
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.moveTo(0, -mastH);
+    ctx.lineTo(cx, -mastH);
+    ctx.stroke();
+
+    ctx.fillStyle = CONFIG.COLORS.CUP;
+    ctx.beginPath();
+    ctx.arc(cx, -mastH, radius, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.restore();
+}
+
+function drawTower(ctx, tower, w, h, rotorTiltDeg = 0, rotorSpinAngle = 0) {
   const baseX = tower.x * w;
   const baseY = tower.groundY * h;
   const topY = (tower.groundY - tower.height) * h;
@@ -240,6 +279,10 @@ function drawTower(ctx, tower, w, h) {
   ctx.arc(baseX + armHalfW - 4, topY + 2, 3, 0, Math.PI * 2);
   ctx.fill();
 
+  // Cup rotors mounted on the left and right sheave mechanisms
+  drawCupRotor(ctx, baseX - armHalfW + 4, topY - 1, rotorTiltDeg, rotorSpinAngle);
+  drawCupRotor(ctx, baseX + armHalfW - 4, topY - 1, rotorTiltDeg, rotorSpinAngle + Math.PI / 3);
+
   ctx.restore();
 }
 
@@ -290,7 +333,7 @@ export function getGondolaAnchor(w, h, spanIndex = 1, t = 0.5) {
   return { x, y };
 }
 
-export function drawEnvironment(ctx, w, h, time) {
+export function drawEnvironment(ctx, w, h, time, rotorState = null) {
   // Clear sky gradient
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, CONFIG.COLORS.SKY_TOP);
@@ -329,9 +372,11 @@ export function drawEnvironment(ctx, w, h, time) {
   drawStation(ctx, STATIONS.valley.x * w, STATIONS.valley.groundY * h, true);
   drawStation(ctx, STATIONS.summit.x * w, STATIONS.summit.groundY * h, false);
 
-  for (const tower of TOWERS) {
-    drawTower(ctx, tower, w, h);
-  }
+  TOWERS.forEach((tower, index) => {
+    const tiltDeg = rotorState?.angles?.[index] ?? 0;
+    const spinAngle = rotorState?.spins?.[index] ?? time * 2.5;
+    drawTower(ctx, tower, w, h, tiltDeg, spinAngle);
+  });
 
   // Connecting tramway cables
   const nodes = getCableNodes(w, h);

@@ -31,6 +31,9 @@ const state = {
   selectedLevelIndex: 0,
   windSpeed: CONFIG.LEVELS[0].wind.BASE_SPEED,
   rotorAngleDeg: 0,
+  towerRotorAngles: [0, 0, 0],
+  towerRotorSpins: [0, 1.1, 2.2],
+  keys: { left: false, right: false },
   waterLevel: 25,
   gameStatus: "NOMINAL",
   anemometerAngle: 0,
@@ -126,8 +129,26 @@ function update(dt) {
   // Gentle gondola sway driven by wind
   state.gondolaSway = Math.sin(state.time * 1.1) * (0.02 + state.windSpeed * 0.008);
 
-  // Placeholder rotor angle & water level telemetry for the HUD gauges
-  state.rotorAngleDeg = Math.round(Math.sin(state.time * 0.7) * Math.min(45, state.windSpeed * 2.5));
+  // Adjust rotor angle with Left/Right (or A/D) while playing
+  if (state.mode === "playing") {
+    const turnRate = 48; // degrees per second
+    if (state.keys.left) {
+      state.rotorAngleDeg = Math.max(-45, state.rotorAngleDeg - turnRate * dt);
+    }
+    if (state.keys.right) {
+      state.rotorAngleDeg = Math.min(45, state.rotorAngleDeg + turnRate * dt);
+    }
+  }
+
+  // Spin each tower's cable-sheave cup rotors according to its adjustable angle
+  const angleRad = (state.rotorAngleDeg * Math.PI) / 180;
+  const catchFactor = Math.max(0.2, Math.cos(angleRad));
+  for (let i = 0; i < state.towerRotorAngles.length; i++) {
+    state.towerRotorAngles[i] = state.rotorAngleDeg;
+    state.towerRotorSpins[i] += state.windSpeed * 0.7 * catchFactor * dt;
+  }
+
+  // Placeholder water level telemetry for the HUD gauge
   state.waterLevel = Math.max(0, Math.min(100, 28 + Math.sin(state.time * 0.25) * 18 + state.windSpeed * 1.6));
 
   // Derive game status from wind & water thresholds
@@ -148,8 +169,9 @@ function update(dt) {
     windGaugeFillEl.style.width = `${windPct.toFixed(1)}%`;
   }
   if (rotorAngleEl) {
-    const sign = state.rotorAngleDeg > 0 ? "+" : "";
-    rotorAngleEl.textContent = `${sign}${state.rotorAngleDeg}°`;
+    const roundedAngle = Math.round(state.rotorAngleDeg);
+    const sign = roundedAngle > 0 ? "+" : "";
+    rotorAngleEl.textContent = `${sign}${roundedAngle}°`;
   }
   if (rotorAngleMarkerEl) {
     const markerPct = Math.max(4, Math.min(96, 50 + (state.rotorAngleDeg / 45) * 46));
@@ -260,7 +282,10 @@ function render() {
   const { width, height } = state;
   ctx.clearRect(0, 0, width, height);
 
-  drawEnvironment(ctx, width, height, state.time);
+  drawEnvironment(ctx, width, height, state.time, {
+    angles: state.towerRotorAngles,
+    spins: state.towerRotorSpins,
+  });
   drawGondola(width, height);
 }
 
@@ -290,6 +315,21 @@ function init() {
   window.addEventListener("keydown", (event) => {
     if (event.key === "Escape" && state.mode === "instructions") {
       showMenu();
+    }
+    if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+      state.keys.left = true;
+    }
+    if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+      state.keys.right = true;
+    }
+  });
+
+  window.addEventListener("keyup", (event) => {
+    if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {
+      state.keys.left = false;
+    }
+    if (event.key === "ArrowRight" || event.key === "d" || event.key === "D") {
+      state.keys.right = false;
     }
   });
 
