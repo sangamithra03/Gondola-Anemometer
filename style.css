@@ -160,6 +160,15 @@ body {
   color: #ffffff;
 }
 
+.tower-pill.submerged {
+  opacity: 0.45;
+  background: rgba(8, 47, 73, 0.75);
+  border-color: rgba(56, 189, 248, 0.35);
+  color: rgba(186, 230, 253, 0.65);
+  cursor: not-allowed;
+  text-decoration: line-through;
+}
+
 .hud-status {
   font-size: 12px;
   font-weight: 700;

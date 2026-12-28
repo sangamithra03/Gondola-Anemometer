@@ -243,9 +243,18 @@ function recalculateWindReading() {
   }
 }
 
+function isTowerSubmerged(index) {
+  const threshold = CONFIG.LEVER_SUBMERGE_LEVELS?.[index] ?? 100;
+  return state.waterLevel >= threshold;
+}
+
 function setSelectedTowerAngle(nextDeg) {
-  const clamped = clampRotorAngle(nextDeg);
   const idx = state.selectedTowerIndex;
+  // Prevent players from adjusting a lever once it is submerged
+  if (isTowerSubmerged(idx)) {
+    return false;
+  }
+  const clamped = clampRotorAngle(nextDeg);
   if (clamped !== state.towerRotorAngles[idx]) {
     state.towerRotorAngles[idx] = clamped;
     state.rotorAngleDeg = clamped;
@@ -290,9 +299,14 @@ function updateHud() {
     const buttons = towerReadingsEl.querySelectorAll(".tower-pill");
     buttons.forEach((btn, i) => {
       if (i < state.towerWindReadings.length) {
+        const submerged = isTowerSubmerged(i);
         btn.classList.remove("hidden");
-        btn.classList.toggle("active", i === state.selectedTowerIndex);
-        btn.textContent = `T${i + 1}: ${state.towerWindReadings[i].toFixed(1)}`;
+        btn.classList.toggle("active", i === state.selectedTowerIndex && !submerged);
+        btn.classList.toggle("submerged", submerged);
+        btn.disabled = submerged;
+        btn.textContent = submerged
+          ? `T${i + 1}: LOCKED`
+          : `T${i + 1}: ${state.towerWindReadings[i].toFixed(1)}`;
       } else {
         btn.classList.add("hidden");
       }
@@ -395,6 +409,17 @@ function update(dt) {
       state.targetWaterLevel = Math.min(100, state.targetWaterLevel + step);
     }
     state.waterLevel += (state.targetWaterLevel - state.waterLevel) * Math.min(1, dt * 1.4);
+
+    // If the currently selected lever becomes submerged, switch to an available lever
+    if (isTowerSubmerged(state.selectedTowerIndex)) {
+      const count = level.towerCount ?? 3;
+      const nextAvailable = Array.from({ length: count }, (_, i) => i).find(
+        (i) => !isTowerSubmerged(i)
+      );
+      if (nextAvailable !== undefined) {
+        state.selectedTowerIndex = nextAvailable;
+      }
+    }
   }
 
   // Update HUD readouts & visual gauges
@@ -538,7 +563,7 @@ function init() {
       btn.addEventListener("click", () => {
         const idx = Number(btn.dataset.tower);
         const count = getActiveLevel().towerCount ?? 3;
-        if (idx >= 0 && idx < count) {
+        if (idx >= 0 && idx < count && !isTowerSubmerged(idx)) {
           state.selectedTowerIndex = idx;
           recalculateWindReading();
           updateHud();
@@ -555,7 +580,7 @@ function init() {
       const count = getActiveLevel().towerCount ?? 3;
       if (event.key === "1" || event.key === "2" || event.key === "3" || event.key === "4") {
         const idx = Number(event.key) - 1;
-        if (idx < count) {
+        if (idx < count && !isTowerSubmerged(idx)) {
           state.selectedTowerIndex = idx;
           recalculateWindReading();
           updateHud();
@@ -563,9 +588,15 @@ function init() {
       }
       if (event.key === "Tab") {
         event.preventDefault();
-        state.selectedTowerIndex = (state.selectedTowerIndex + 1) % count;
-        recalculateWindReading();
-        updateHud();
+        for (let step = 1; step <= count; step++) {
+          const candidate = (state.selectedTowerIndex + step) % count;
+          if (!isTowerSubmerged(candidate)) {
+            state.selectedTowerIndex = candidate;
+            recalculateWindReading();
+            updateHud();
+            break;
+          }
+        }
       }
     }
     if (event.key === "ArrowLeft" || event.key === "a" || event.key === "A") {

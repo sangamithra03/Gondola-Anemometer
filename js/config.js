@@ -22,6 +22,9 @@ export const CONFIG = {
   TOWER_WIND_FACTORS: [0.88, 1.0, 1.15],
   EQUALIZE_TOLERANCE: 1.2,
 
+  // Water level (%) at which each lower control lever (T1..T4) becomes submerged and locked
+  LEVER_SUBMERGE_LEVELS: [55, 68, 80, 90],
+
   // Selectable levels
   LEVELS: [
     {
