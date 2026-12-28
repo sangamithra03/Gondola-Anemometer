@@ -69,6 +69,17 @@ export const CONFIG = {
       waterRiseStep: 18,
       wind: { BASE_SPEED: 13.0, GUST_AMPLITUDE: 6.5, GUST_FREQUENCY: 0.8 },
     },
+    {
+      id: "tempest",
+      name: "Peak Tempest",
+      description: "4 towers • Final challenge",
+      towerCount: 4,
+      towerWindFactors: [0.74, 0.92, 1.1, 1.3],
+      equalizeTolerance: 0.55,
+      crosswindScale: 2.2,
+      waterRiseStep: 22,
+      wind: { BASE_SPEED: 15.0, GUST_AMPLITUDE: 7.5, GUST_FREQUENCY: 0.95 },
+    },
   ],
 
   // Visual palette

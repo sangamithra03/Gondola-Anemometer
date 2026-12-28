@@ -40,8 +40,8 @@ const state = {
   windSpeed: CONFIG.LEVELS[0].wind.BASE_SPEED,
   rotorAngleDeg: 0,
   selectedTowerIndex: 0,
-  towerRotorAngles: [0, 0, 0],
-  towerRotorSpins: [0, 1.1, 2.2],
+  towerRotorAngles: [0, 0, 0, 0],
+  towerRotorSpins: [0, 1.1, 2.2, 3.3],
   towerWindReadings: [0, 0, 0],
   gaugesEqualized: false,
   angleChangeFlash: 0,
@@ -478,7 +478,7 @@ function init() {
     }
     if (state.mode === "playing") {
       const count = getActiveLevel().towerCount ?? 3;
-      if (event.key === "1" || event.key === "2" || event.key === "3") {
+      if (event.key === "1" || event.key === "2" || event.key === "3" || event.key === "4") {
         const idx = Number(event.key) - 1;
         if (idx < count) {
           state.selectedTowerIndex = idx;

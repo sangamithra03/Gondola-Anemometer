@@ -50,6 +50,12 @@ const TOWER_LAYOUTS = {
     { x: 0.51, groundY: 0.705, height: 0.19 },
     { x: 0.74, groundY: 0.63, height: 0.16 },
   ],
+  4: [
+    { x: 0.22, groundY: 0.775, height: 0.13 },
+    { x: 0.41, groundY: 0.73, height: 0.17 },
+    { x: 0.6, groundY: 0.68, height: 0.19 },
+    { x: 0.78, groundY: 0.61, height: 0.16 },
+  ],
 };
 
 function getTowers(towerCount = 3) {
