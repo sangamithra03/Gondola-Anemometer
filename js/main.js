@@ -1,4 +1,5 @@
 import { CONFIG } from "./config.js";
+import { drawEnvironment, getGondolaAnchor } from "./scene.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -60,116 +61,71 @@ function update(dt) {
   }
 }
 
-function drawSky(w, h) {
-  const gradient = ctx.createLinearGradient(0, 0, 0, h);
-  gradient.addColorStop(0, CONFIG.COLORS.SKY_TOP);
-  gradient.addColorStop(0.55, CONFIG.COLORS.SKY_MID);
-  gradient.addColorStop(1, CONFIG.COLORS.SKY_BOTTOM);
-  ctx.fillStyle = gradient;
-  ctx.fillRect(0, 0, w, h);
-}
-
-function drawMountains(w, h) {
-  // Far ridge
-  ctx.fillStyle = CONFIG.COLORS.MOUNTAIN_FAR;
-  ctx.beginPath();
-  ctx.moveTo(0, h);
-  ctx.lineTo(0, h * 0.72);
-  ctx.lineTo(w * 0.18, h * 0.58);
-  ctx.lineTo(w * 0.36, h * 0.68);
-  ctx.lineTo(w * 0.56, h * 0.52);
-  ctx.lineTo(w * 0.78, h * 0.65);
-  ctx.lineTo(w, h * 0.56);
-  ctx.lineTo(w, h);
-  ctx.closePath();
-  ctx.fill();
-
-  // Near ridge
-  ctx.fillStyle = CONFIG.COLORS.MOUNTAIN_NEAR;
-  ctx.beginPath();
-  ctx.moveTo(0, h);
-  ctx.lineTo(0, h * 0.8);
-  ctx.lineTo(w * 0.25, h * 0.68);
-  ctx.lineTo(w * 0.48, h * 0.78);
-  ctx.lineTo(w * 0.72, h * 0.64);
-  ctx.lineTo(w, h * 0.76);
-  ctx.lineTo(w, h);
-  ctx.closePath();
-  ctx.fill();
-}
-
-function drawCableAndGondola(w, h) {
-  const cableY = h * 0.26;
-  const gondolaX = w * 0.5;
-
-  // Main support cable
-  ctx.strokeStyle = CONFIG.COLORS.CABLE;
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(0, cableY - 24);
-  ctx.quadraticCurveTo(w * 0.5, cableY + 18, w, cableY - 24);
-  ctx.stroke();
-
-  // Hanger pivot at center of cable
-  const pivotX = gondolaX;
-  const pivotY = cableY - 3;
+function drawGondola(w, h) {
+  const { x: pivotX, y: pivotY } = getGondolaAnchor(w, h, 1, 0.5);
 
   ctx.save();
   ctx.translate(pivotX, pivotY);
   ctx.rotate(state.gondolaSway);
 
+  // Carriage wheel on track cable
+  ctx.fillStyle = CONFIG.COLORS.TOWER_HIGHLIGHT;
+  ctx.beginPath();
+  ctx.roundRect(-12, -5, 24, 9, 3);
+  ctx.fill();
+
   // Hanger arm
   ctx.strokeStyle = CONFIG.COLORS.METAL;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.lineTo(0, 62);
+  ctx.moveTo(0, 4);
+  ctx.lineTo(0, 48);
   ctx.stroke();
 
   // Cabin body
-  const cabinW = 104;
-  const cabinH = 74;
+  const cabinW = 76;
+  const cabinH = 54;
   const cabinX = -cabinW / 2;
-  const cabinY = 62;
+  const cabinY = 48;
 
   ctx.fillStyle = CONFIG.COLORS.GONDOLA_BODY;
   ctx.beginPath();
-  ctx.roundRect(cabinX, cabinY, cabinW, cabinH, 12);
+  ctx.roundRect(cabinX, cabinY, cabinW, cabinH, 10);
   ctx.fill();
 
   // Accent stripe
   ctx.fillStyle = CONFIG.COLORS.GONDOLA_STRIPE;
-  ctx.fillRect(cabinX, cabinY + cabinH - 22, cabinW, 12);
+  ctx.fillRect(cabinX, cabinY + cabinH - 16, cabinW, 9);
 
   // Windows
   ctx.fillStyle = CONFIG.COLORS.GONDOLA_WINDOW;
   ctx.beginPath();
-  ctx.roundRect(cabinX + 12, cabinY + 12, 34, 28, 4);
-  ctx.roundRect(cabinX + cabinW - 46, cabinY + 12, 34, 28, 4);
+  ctx.roundRect(cabinX + 9, cabinY + 9, 25, 21, 3);
+  ctx.roundRect(cabinX + cabinW - 34, cabinY + 9, 25, 21, 3);
   ctx.fill();
 
   // Roof-mounted anemometer mast
   const mastBaseX = 0;
   const mastBaseY = cabinY;
-  const mastTopY = cabinY - 28;
+  const mastTopY = cabinY - 22;
   ctx.strokeStyle = CONFIG.COLORS.METAL;
-  ctx.lineWidth = 3;
+  ctx.lineWidth = 2.5;
   ctx.beginPath();
   ctx.moveTo(mastBaseX, mastBaseY);
   ctx.lineTo(mastBaseX, mastTopY);
   ctx.stroke();
 
   // Spinning cup anemometer (projected 2D view)
-  const armRadius = 26;
+  const armRadius = 20;
   const cups = 3;
   for (let i = 0; i < cups; i++) {
     const angle = state.anemometerAngle + (i * Math.PI * 2) / cups;
     const x = Math.cos(angle) * armRadius;
     const depth = Math.sin(angle);
-    const radius = 6 + depth * 1.8;
+    const radius = 4.5 + depth * 1.4;
 
     ctx.strokeStyle = CONFIG.COLORS.METAL;
-    ctx.lineWidth = 2;
+    ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.moveTo(mastBaseX, mastTopY);
     ctx.lineTo(x, mastTopY);
@@ -188,9 +144,8 @@ function render() {
   const { width, height } = state;
   ctx.clearRect(0, 0, width, height);
 
-  drawSky(width, height);
-  drawMountains(width, height);
-  drawCableAndGondola(width, height);
+  drawEnvironment(ctx, width, height, state.time);
+  drawGondola(width, height);
 }
 
 function gameLoop(timestamp) {
