@@ -330,7 +330,7 @@ function drawTower(ctx, tower, w, h, rotorTiltDeg = 0, rotorSpinAngle = 0, chang
   ctx.restore();
 }
 
-function drawConnectingCables(ctx, nodes) {
+function drawConnectingCables(ctx, nodes, cableSway = 0) {
   // Lower haul cable
   ctx.strokeStyle = CONFIG.COLORS.CABLE_HAUL;
   ctx.lineWidth = 1.6;
@@ -339,8 +339,9 @@ function drawConnectingCables(ctx, nodes) {
     const a = nodes[i];
     const b = nodes[i + 1];
     const sag = 18 + (b.x - a.x) * 0.04;
-    const midX = (a.x + b.x) * 0.5;
-    const midY = (a.y + b.y) * 0.5 + sag;
+    const swayOffset = cableSway * (i % 2 === 0 ? 0.85 : 1.1);
+    const midX = (a.x + b.x) * 0.5 + swayOffset * 0.45;
+    const midY = (a.y + b.y) * 0.5 + sag + swayOffset;
     ctx.moveTo(a.x, a.y + 6);
     ctx.quadraticCurveTo(midX, midY + 6, b.x, b.y + 6);
   }
@@ -354,22 +355,51 @@ function drawConnectingCables(ctx, nodes) {
     const a = nodes[i];
     const b = nodes[i + 1];
     const sag = 14 + (b.x - a.x) * 0.032;
-    const midX = (a.x + b.x) * 0.5;
-    const midY = (a.y + b.y) * 0.5 + sag;
+    const swayOffset = cableSway * (i % 2 === 0 ? 0.85 : 1.1);
+    const midX = (a.x + b.x) * 0.5 + swayOffset * 0.45;
+    const midY = (a.y + b.y) * 0.5 + sag + swayOffset;
     ctx.moveTo(a.x, a.y);
     ctx.quadraticCurveTo(midX, midY, b.x, b.y);
   }
   ctx.stroke();
 }
 
-export function getGondolaAnchor(w, h, spanIndex = 1, t = 0.5, towerCount = 3) {
+function drawCrosswindStreaks(ctx, w, h, time, crosswind) {
+  const intensity = Math.min(1, Math.abs(crosswind) / 3.5);
+  if (intensity < 0.08) return;
+
+  const dir = crosswind >= 0 ? 1 : -1;
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 255, 255, ${(intensity * 0.22).toFixed(2)})`;
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = "round";
+
+  for (let i = 0; i < 6; i++) {
+    const speed = 0.08 + (i % 3) * 0.03;
+    const rawX = (i * 0.19 + time * speed * dir) % 1.2;
+    const nx = rawX < 0 ? rawX + 1.2 : rawX;
+    const x = (nx - 0.1) * w;
+    const y = (0.18 + (i * 0.085)) * h;
+    const len = 34 + intensity * 44;
+
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + len * dir, y + Math.sin(time * 1.4 + i) * 3);
+    ctx.stroke();
+  }
+
+  ctx.restore();
+}
+
+export function getGondolaAnchor(w, h, spanIndex = 1, t = 0.5, towerCount = 3, cableSway = 0) {
   const nodes = getCableNodes(w, h, towerCount);
   const clampedSpan = Math.max(0, Math.min(nodes.length - 2, spanIndex));
   const a = nodes[clampedSpan];
   const b = nodes[clampedSpan + 1];
   const sag = 14 + (b.x - a.x) * 0.032;
-  const midX = (a.x + b.x) * 0.5;
-  const midY = (a.y + b.y) * 0.5 + sag;
+  const swayOffset = cableSway * (clampedSpan % 2 === 0 ? 0.85 : 1.1);
+  const midX = (a.x + b.x) * 0.5 + swayOffset * 0.45;
+  const midY = (a.y + b.y) * 0.5 + sag + swayOffset;
 
   const inv = 1 - t;
   const x = inv * inv * a.x + 2 * inv * t * midX + t * t * b.x;
@@ -405,6 +435,9 @@ export function drawEnvironment(ctx, w, h, time, rotorState = null) {
     drawCloud(ctx, cx, c.y * h, c.scale);
   }
 
+  // Subtle crosswind streaks across the valley
+  drawCrosswindStreaks(ctx, w, h, time, rotorState?.crosswind ?? 0);
+
   // Layered mountain background
   drawRidge(ctx, FAR_PEAKS, w, h, CONFIG.COLORS.MOUNTAIN_FAR);
   drawSnowCaps(ctx, FAR_PEAKS, w, h);
@@ -427,7 +460,7 @@ export function drawEnvironment(ctx, w, h, time, rotorState = null) {
     drawTower(ctx, tower, w, h, tiltDeg, spinAngle, isSelected ? changeFlash : 0, isSelected);
   });
 
-  // Connecting tramway cables
+  // Connecting tramway cables with gradual crosswind sway
   const nodes = getCableNodes(w, h, towerCount);
-  drawConnectingCables(ctx, nodes);
+  drawConnectingCables(ctx, nodes, rotorState?.cableSway ?? 0);
 }

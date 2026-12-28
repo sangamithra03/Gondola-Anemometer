@@ -35,6 +35,8 @@ const state = {
   mode: "menu",
   selectedLevelIndex: 0,
   ambientWind: CONFIG.LEVELS[0].wind.BASE_SPEED,
+  crosswind: 0,
+  cableSwayPx: 0,
   windSpeed: CONFIG.LEVELS[0].wind.BASE_SPEED,
   rotorAngleDeg: 0,
   selectedTowerIndex: 0,
@@ -145,10 +147,11 @@ function recalculateWindReading() {
     state.selectedTowerIndex = 0;
   }
 
-  // Calculate independent wind-speed reading for each tower from its own rotor angle
+  // Calculate independent wind-speed reading for each tower from its own rotor angle & crosswind
   state.towerWindReadings = factors.map((factor, i) => {
     const catchFactor = getCatchFactor(state.towerRotorAngles[i] ?? 0);
-    return state.ambientWind * factor * catchFactor;
+    const crosswindBias = state.crosswind * ((i - (factors.length - 1) / 2) * 0.28);
+    return Math.max(0, (state.ambientWind * factor + crosswindBias) * catchFactor);
   });
 
   // Primary displayed angle & reading reflect the currently selected tower
@@ -261,10 +264,11 @@ function updateHud() {
 function update(dt) {
   state.time += dt;
 
-  // Ambient wind oscillation driven by the selected level
+  // Ambient wind and mild crosswind oscillation driven by the selected level
   const { wind } = getActiveLevel();
   const gust = Math.sin(state.time * wind.GUST_FREQUENCY) * wind.GUST_AMPLITUDE;
   state.ambientWind = Math.max(0, wind.BASE_SPEED + gust);
+  state.crosswind = Math.sin(state.time * 0.42) * (0.9 + wind.GUST_AMPLITUDE * 0.45);
 
   // Adjust selected tower's rotor angle with Left/Right (or A/D) while playing
   if (state.mode === "playing") {
@@ -285,6 +289,11 @@ function update(dt) {
 
   // Calculate independent wind-speed readings across all towers
   recalculateWindReading();
+
+  // Gradual cable sway driven by crosswind (reduced when gauges are equalized)
+  const damping = state.gaugesEqualized ? 0.5 : 1.0;
+  const targetCableSway = state.crosswind * 3.8 * damping;
+  state.cableSwayPx += (targetCableSway - state.cableSwayPx) * Math.min(1, dt * 1.6);
 
   // Spin the roof anemometer & each tower's cup rotors using its own reading
   state.anemometerAngle += state.windSpeed * 0.75 * dt;
@@ -315,7 +324,7 @@ function update(dt) {
 
 function drawGondola(w, h) {
   const towerCount = getActiveLevel().towerCount ?? 3;
-  const { x: pivotX, y: pivotY } = getGondolaAnchor(w, h, 1, 0.5, towerCount);
+  const { x: pivotX, y: pivotY } = getGondolaAnchor(w, h, 1, 0.5, towerCount, state.cableSwayPx);
 
   ctx.save();
   ctx.translate(pivotX, pivotY);
@@ -404,6 +413,8 @@ function render() {
     angles: state.towerRotorAngles,
     spins: state.towerRotorSpins,
     changeFlash: state.angleChangeFlash,
+    crosswind: state.crosswind,
+    cableSway: state.cableSwayPx,
   });
   drawGondola(width, height);
 }
