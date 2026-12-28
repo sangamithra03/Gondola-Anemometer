@@ -6,7 +6,7 @@ let windFilter = null;
 let initialized = false;
 let muted = false;
 
-export function initAudio() {
+function initAudio() {
   if (initialized) {
     if (audioCtx && audioCtx.state === "suspended") {
       audioCtx.resume().catch(() => {});
@@ -51,18 +51,18 @@ export function initAudio() {
   }
 }
 
-export function setMuted(isMuted) {
+function setMuted(isMuted) {
   muted = isMuted;
   if (windGain && audioCtx && muted) {
     windGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.08);
   }
 }
 
-export function isMuted() {
+function isMuted() {
   return muted;
 }
 
-export function updateWindSound(windSpeed, crosswind, active) {
+function updateWindSound(windSpeed, crosswind, active) {
   if (!initialized || !audioCtx || !windGain || !windFilter) return;
   const now = audioCtx.currentTime;
 
@@ -79,7 +79,7 @@ export function updateWindSound(windSpeed, crosswind, active) {
   windFilter.frequency.setTargetAtTime(targetFreq, now, 0.15);
 }
 
-export function playEqualizeChime() {
+function playEqualizeChime() {
   if (!initialized || !audioCtx || muted) return;
   const now = audioCtx.currentTime;
   const notes = [523.25, 659.25, 783.99]; // C5, E5, G5

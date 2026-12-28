@@ -1,4 +1,4 @@
-import { CONFIG } from "./config.js";
+// Tramway environment & procedural scenery
 
 // Normalized terrain ridge control points (x, y in 0..1 of canvas size)
 const FAR_PEAKS = [
@@ -397,7 +397,7 @@ function drawCrosswindStreaks(ctx, w, h, time, crosswind) {
   ctx.restore();
 }
 
-export function getGondolaAnchor(w, h, spanIndex = 1, t = 0.5, towerCount = 3, cableSway = 0) {
+function getGondolaAnchor(w, h, spanIndex = 1, t = 0.5, towerCount = 3, cableSway = 0) {
   const nodes = getCableNodes(w, h, towerCount);
   const clampedSpan = Math.max(0, Math.min(nodes.length - 2, spanIndex));
   const a = nodes[clampedSpan];
@@ -560,7 +560,7 @@ function ensureBackgroundCache(w, h) {
   return bgCacheCanvas;
 }
 
-export function drawEnvironment(ctx, w, h, time, rotorState = null) {
+function drawEnvironment(ctx, w, h, time, rotorState = null) {
   // Blit cached static sky, sun, mountains & trees in a single draw call
   const bg = ensureBackgroundCache(w, h);
   ctx.drawImage(bg, 0, 0, w, h);

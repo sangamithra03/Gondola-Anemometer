@@ -1,6 +1,4 @@
-import { CONFIG } from "./config.js";
-import { drawEnvironment, getGondolaAnchor } from "./scene.js";
-import { initAudio, updateWindSound, playEqualizeChime, setMuted, isMuted } from "./audio.js";
+// Main game entry point (loaded after config.js, audio.js, and scene.js)
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");

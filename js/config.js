@@ -1,4 +1,4 @@
-export const CONFIG = {
+const CONFIG = {
   // Maximum delta time in seconds to keep simulation stable after tab switches
   MAX_DT: 0.05,
 
