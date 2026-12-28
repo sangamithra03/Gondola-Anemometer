@@ -34,21 +34,39 @@ body {
   position: absolute;
   top: 16px;
   left: 16px;
+  right: 16px;
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 10px;
   pointer-events: none;
 }
 
 .hud-card {
   display: flex;
   flex-direction: column;
-  padding: 8px 14px;
+  justify-content: center;
+  padding: 8px 12px;
   border-radius: 10px;
-  background: rgba(11, 22, 34, 0.55);
+  background: rgba(11, 22, 34, 0.62);
   border: 1px solid rgba(255, 255, 255, 0.14);
   backdrop-filter: blur(6px);
-  min-width: 96px;
+  min-width: 100px;
+}
+
+.hud-card-compact {
+  min-width: 64px;
+}
+
+.hud-card-gauge {
+  min-width: 148px;
+}
+
+.hud-card-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .hud-label {
@@ -65,7 +83,64 @@ body {
 }
 
 .hud-value-sm {
-  font-size: 14px;
+  font-size: 13px;
+  margin-top: 0;
+}
+
+.gauge-track {
+  position: relative;
+  height: 7px;
+  width: 100%;
+  margin-top: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  overflow: hidden;
+}
+
+.gauge-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  transition: width 0.1s linear, background-color 0.2s ease;
+}
+
+.gauge-wind {
+  background: linear-gradient(90deg, #4ade80, #facc15, #f87171);
+}
+
+.gauge-water {
+  background: linear-gradient(90deg, #38bdf8, #0284c7);
+}
+
+.gauge-marker {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 8px;
+  height: 100%;
+  border-radius: 999px;
+  background: #ffb166;
+  transform: translateX(-50%);
+  transition: left 0.08s linear;
+}
+
+.hud-status {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  margin-top: 3px;
+}
+
+.status-nominal {
+  color: #4ade80;
+}
+
+.status-caution {
+  color: #facc15;
+}
+
+.status-critical {
+  color: #f87171;
 }
 
 .hud-btn {

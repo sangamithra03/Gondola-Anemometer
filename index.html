@@ -15,14 +15,47 @@
         <span class="hud-label">LEVEL</span>
         <span id="hud-level" class="hud-value hud-value-sm">Alpine Breeze</span>
       </div>
-      <div class="hud-card">
-        <span class="hud-label">WIND</span>
-        <span id="wind-speed" class="hud-value">0.0 m/s</span>
+
+      <div class="hud-card hud-card-gauge">
+        <div class="hud-card-top">
+          <span class="hud-label">WIND GAUGE</span>
+          <span id="wind-speed" class="hud-value hud-value-sm">0.0 m/s</span>
+        </div>
+        <div class="gauge-track" aria-hidden="true">
+          <div id="wind-gauge-fill" class="gauge-fill gauge-wind"></div>
+        </div>
       </div>
+
+      <div class="hud-card hud-card-gauge">
+        <div class="hud-card-top">
+          <span class="hud-label">ROTOR ANGLE</span>
+          <span id="rotor-angle" class="hud-value hud-value-sm">0°</span>
+        </div>
+        <div class="gauge-track" aria-hidden="true">
+          <div id="rotor-angle-marker" class="gauge-marker"></div>
+        </div>
+      </div>
+
+      <div class="hud-card hud-card-gauge">
+        <div class="hud-card-top">
+          <span class="hud-label">WATER LEVEL</span>
+          <span id="water-level" class="hud-value hud-value-sm">0%</span>
+        </div>
+        <div class="gauge-track" aria-hidden="true">
+          <div id="water-gauge-fill" class="gauge-fill gauge-water"></div>
+        </div>
+      </div>
+
       <div class="hud-card">
+        <span class="hud-label">STATUS</span>
+        <span id="game-status" class="hud-status status-nominal">NOMINAL</span>
+      </div>
+
+      <div class="hud-card hud-card-compact">
         <span class="hud-label">FPS</span>
-        <span id="fps-counter" class="hud-value">60</span>
+        <span id="fps-counter" class="hud-value hud-value-sm">60</span>
       </div>
+
       <button id="menu-btn" class="hud-btn" type="button">Menu</button>
     </div>
 

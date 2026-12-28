@@ -7,6 +7,12 @@ const ctx = canvas.getContext("2d");
 const hudEl = document.getElementById("hud");
 const hudLevelEl = document.getElementById("hud-level");
 const windSpeedEl = document.getElementById("wind-speed");
+const windGaugeFillEl = document.getElementById("wind-gauge-fill");
+const rotorAngleEl = document.getElementById("rotor-angle");
+const rotorAngleMarkerEl = document.getElementById("rotor-angle-marker");
+const waterLevelEl = document.getElementById("water-level");
+const waterGaugeFillEl = document.getElementById("water-gauge-fill");
+const gameStatusEl = document.getElementById("game-status");
 const fpsCounterEl = document.getElementById("fps-counter");
 const menuEl = document.getElementById("main-menu");
 const instructionsEl = document.getElementById("instructions-screen");
@@ -24,6 +30,9 @@ const state = {
   mode: "menu",
   selectedLevelIndex: 0,
   windSpeed: CONFIG.LEVELS[0].wind.BASE_SPEED,
+  rotorAngleDeg: 0,
+  waterLevel: 25,
+  gameStatus: "NOMINAL",
   anemometerAngle: 0,
   gondolaSway: 0,
   lastFrameTime: 0,
@@ -117,9 +126,44 @@ function update(dt) {
   // Gentle gondola sway driven by wind
   state.gondolaSway = Math.sin(state.time * 1.1) * (0.02 + state.windSpeed * 0.008);
 
-  // Update HUD
+  // Placeholder rotor angle & water level telemetry for the HUD gauges
+  state.rotorAngleDeg = Math.round(Math.sin(state.time * 0.7) * Math.min(45, state.windSpeed * 2.5));
+  state.waterLevel = Math.max(0, Math.min(100, 28 + Math.sin(state.time * 0.25) * 18 + state.windSpeed * 1.6));
+
+  // Derive game status from wind & water thresholds
+  if (state.windSpeed >= 16 || state.waterLevel >= 80) {
+    state.gameStatus = "CRITICAL";
+  } else if (state.windSpeed >= 11 || state.waterLevel >= 60) {
+    state.gameStatus = "CAUTION";
+  } else {
+    state.gameStatus = "NOMINAL";
+  }
+
+  // Update HUD readouts & visual gauges
   if (windSpeedEl) {
     windSpeedEl.textContent = `${state.windSpeed.toFixed(1)} m/s`;
+  }
+  if (windGaugeFillEl) {
+    const windPct = Math.max(0, Math.min(100, (state.windSpeed / 22) * 100));
+    windGaugeFillEl.style.width = `${windPct.toFixed(1)}%`;
+  }
+  if (rotorAngleEl) {
+    const sign = state.rotorAngleDeg > 0 ? "+" : "";
+    rotorAngleEl.textContent = `${sign}${state.rotorAngleDeg}°`;
+  }
+  if (rotorAngleMarkerEl) {
+    const markerPct = Math.max(4, Math.min(96, 50 + (state.rotorAngleDeg / 45) * 46));
+    rotorAngleMarkerEl.style.left = `${markerPct.toFixed(1)}%`;
+  }
+  if (waterLevelEl) {
+    waterLevelEl.textContent = `${Math.round(state.waterLevel)}%`;
+  }
+  if (waterGaugeFillEl) {
+    waterGaugeFillEl.style.width = `${state.waterLevel.toFixed(1)}%`;
+  }
+  if (gameStatusEl) {
+    gameStatusEl.textContent = state.gameStatus;
+    gameStatusEl.className = `hud-status status-${state.gameStatus.toLowerCase()}`;
   }
 
   state.fpsAccumTime += dt;
