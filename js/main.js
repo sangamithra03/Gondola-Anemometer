@@ -1,5 +1,6 @@
 import { CONFIG } from "./config.js";
 import { drawEnvironment, getGondolaAnchor } from "./scene.js";
+import { initAudio, updateWindSound, playEqualizeChime, setMuted, isMuted } from "./audio.js";
 
 const canvas = document.getElementById("gameCanvas");
 const ctx = canvas.getContext("2d");
@@ -39,6 +40,7 @@ const playBtn = document.getElementById("play-btn");
 const instructionsBtn = document.getElementById("instructions-btn");
 const instructionsBackBtn = document.getElementById("instructions-back-btn");
 const instructionsPlayBtn = document.getElementById("instructions-play-btn");
+const soundBtn = document.getElementById("sound-btn");
 const pauseBtn = document.getElementById("pause-btn");
 const restartBtn = document.getElementById("restart-btn");
 const resumeBtn = document.getElementById("resume-btn");
@@ -228,6 +230,8 @@ function showVictoryScreen() {
   state.mode = "victory";
   state.keys.left = false;
   state.keys.right = false;
+  playEqualizeChime();
+  updateWindSound(0, 0, false);
   if (resultCardEl) {
     resultCardEl.classList.add("victory");
     resultCardEl.classList.remove("failure");
@@ -264,6 +268,7 @@ function showFailureScreen(reason) {
 }
 
 function startGame() {
+  initAudio();
   const level = getActiveLevel();
   state.mode = "playing";
   resetLevelState();
@@ -280,6 +285,7 @@ function pauseGame() {
   state.mode = "paused";
   state.keys.left = false;
   state.keys.right = false;
+  updateWindSound(0, 0, false);
   if (pauseScreenEl) pauseScreenEl.classList.remove("hidden");
 }
 
@@ -516,6 +522,9 @@ function update(dt) {
     state.angleChangeFlash = Math.max(0, state.angleChangeFlash - dt * 2.8);
   }
 
+  // Update dynamic wind ambiance sound
+  updateWindSound(state.ambientWind, state.crosswind, state.mode === "playing");
+
   // Calculate independent wind-speed readings across all towers
   recalculateWindReading();
 
@@ -703,6 +712,15 @@ function init() {
   if (instructionsBtn) instructionsBtn.addEventListener("click", showInstructions);
   if (instructionsBackBtn) instructionsBackBtn.addEventListener("click", showMenu);
   if (instructionsPlayBtn) instructionsPlayBtn.addEventListener("click", startGame);
+  if (soundBtn) {
+    soundBtn.addEventListener("click", () => {
+      initAudio();
+      const nextMuted = !isMuted();
+      setMuted(nextMuted);
+      soundBtn.textContent = nextMuted ? "Sound: Off" : "Sound: On";
+      soundBtn.setAttribute("aria-pressed", String(nextMuted));
+    });
+  }
   if (pauseBtn) pauseBtn.addEventListener("click", pauseGame);
   if (restartBtn) restartBtn.addEventListener("click", restartLevel);
   if (resumeBtn) resumeBtn.addEventListener("click", resumeGame);
