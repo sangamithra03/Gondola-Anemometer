@@ -101,6 +101,28 @@
       </div>
     </div>
 
+    <div id="result-screen" class="hidden" role="dialog" aria-labelledby="result-title">
+      <div id="result-card" class="menu-card result-card">
+        <h2 id="result-title" class="menu-title">Stage Complete!</h2>
+        <p id="result-subtitle" class="menu-subtitle">All tower gauges equalized within tolerance.</p>
+        <div class="result-stats">
+          <div class="result-stat">
+            <span class="hud-label">SCORE</span>
+            <span id="result-score" class="hud-value">0</span>
+          </div>
+          <div class="result-stat">
+            <span class="hud-label">TIME</span>
+            <span id="result-time" class="hud-value">00:00</span>
+          </div>
+        </div>
+        <div class="menu-actions pause-actions">
+          <button id="next-level-btn" class="play-btn" type="button">Next Level</button>
+          <button id="result-retry-btn" class="secondary-btn" type="button">Restart</button>
+          <button id="result-menu-btn" class="secondary-btn" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
     <div id="tutorial-banner" class="tutorial-banner hidden" role="status" aria-live="polite">
       <strong id="tutorial-title">Starter Stage:</strong>
       <span id="tutorial-text">Use <strong>← / →</strong>, <strong>A / D</strong>, drag, or scroll to tilt the rotor angle until <strong>T1</strong> and <strong>T2</strong> are <strong>EQUALIZED</strong>.</span>

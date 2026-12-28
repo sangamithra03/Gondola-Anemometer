@@ -25,6 +25,15 @@ const fpsCounterEl = document.getElementById("fps-counter");
 const menuEl = document.getElementById("main-menu");
 const instructionsEl = document.getElementById("instructions-screen");
 const pauseScreenEl = document.getElementById("pause-screen");
+const resultScreenEl = document.getElementById("result-screen");
+const resultCardEl = document.getElementById("result-card");
+const resultTitleEl = document.getElementById("result-title");
+const resultSubtitleEl = document.getElementById("result-subtitle");
+const resultScoreEl = document.getElementById("result-score");
+const resultTimeEl = document.getElementById("result-time");
+const nextLevelBtn = document.getElementById("next-level-btn");
+const resultRetryBtn = document.getElementById("result-retry-btn");
+const resultMenuBtn = document.getElementById("result-menu-btn");
 const levelListEl = document.getElementById("level-list");
 const playBtn = document.getElementById("play-btn");
 const instructionsBtn = document.getElementById("instructions-btn");
@@ -215,6 +224,45 @@ function resetLevelState() {
   updateHud();
 }
 
+function showVictoryScreen() {
+  state.mode = "victory";
+  state.keys.left = false;
+  state.keys.right = false;
+  if (resultCardEl) {
+    resultCardEl.classList.add("victory");
+    resultCardEl.classList.remove("failure");
+  }
+  if (resultTitleEl) resultTitleEl.textContent = "Stage Complete!";
+  if (resultSubtitleEl) {
+    resultSubtitleEl.textContent = "All tower wind gauges are equalized within tolerance.";
+  }
+  if (resultScoreEl) resultScoreEl.textContent = String(state.score);
+  if (resultTimeEl) resultTimeEl.textContent = formatTime(state.elapsedTime);
+  if (nextLevelBtn) {
+    const hasNext = state.selectedLevelIndex + 1 < CONFIG.LEVELS.length;
+    nextLevelBtn.classList.toggle("hidden", !hasNext);
+  }
+  if (resultRetryBtn) resultRetryBtn.textContent = "Play Again";
+  if (resultScreenEl) resultScreenEl.classList.remove("hidden");
+}
+
+function showFailureScreen(reason) {
+  state.mode = "failure";
+  state.keys.left = false;
+  state.keys.right = false;
+  if (resultCardEl) {
+    resultCardEl.classList.add("failure");
+    resultCardEl.classList.remove("victory");
+  }
+  if (resultTitleEl) resultTitleEl.textContent = "Stage Failed";
+  if (resultSubtitleEl) resultSubtitleEl.textContent = reason;
+  if (resultScoreEl) resultScoreEl.textContent = String(state.score);
+  if (resultTimeEl) resultTimeEl.textContent = formatTime(state.elapsedTime);
+  if (nextLevelBtn) nextLevelBtn.classList.add("hidden");
+  if (resultRetryBtn) resultRetryBtn.textContent = "Retry Level";
+  if (resultScreenEl) resultScreenEl.classList.remove("hidden");
+}
+
 function startGame() {
   const level = getActiveLevel();
   state.mode = "playing";
@@ -223,6 +271,7 @@ function startGame() {
   if (menuEl) menuEl.classList.add("hidden");
   if (instructionsEl) instructionsEl.classList.add("hidden");
   if (pauseScreenEl) pauseScreenEl.classList.add("hidden");
+  if (resultScreenEl) resultScreenEl.classList.add("hidden");
   if (hudEl) hudEl.classList.remove("hidden");
 }
 
@@ -250,6 +299,7 @@ function showMenu() {
   if (hudEl) hudEl.classList.add("hidden");
   if (instructionsEl) instructionsEl.classList.add("hidden");
   if (pauseScreenEl) pauseScreenEl.classList.add("hidden");
+  if (resultScreenEl) resultScreenEl.classList.add("hidden");
   if (menuEl) menuEl.classList.remove("hidden");
 }
 
@@ -306,6 +356,7 @@ function recalculateWindReading() {
 
   if (state.mode === "playing" && state.gaugesEqualized) {
     markCurrentLevelCompleted();
+    showVictoryScreen();
   }
 
   if (state.windSpeed >= 14 || state.waterLevel >= 80) {
@@ -432,7 +483,7 @@ function updateHud() {
 }
 
 function update(dt) {
-  if (state.mode === "paused") {
+  if (state.mode === "paused" || state.mode === "victory" || state.mode === "failure") {
     return;
   }
   state.time += dt;
@@ -487,6 +538,10 @@ function update(dt) {
   if (state.mode === "playing") {
     state.elapsedTime += dt;
     state.remainingTime = Math.max(0, state.remainingTime - dt);
+    if (state.remainingTime <= 0) {
+      showFailureScreen("Time expired before all tower gauges were equalized.");
+      return;
+    }
   }
 
   // Rising water increases every 10 seconds while playing, gradually submerging lower levers
@@ -507,6 +562,9 @@ function update(dt) {
       );
       if (nextAvailable !== undefined) {
         state.selectedTowerIndex = nextAvailable;
+      } else {
+        showFailureScreen("All lower control levers were submerged by rising water.");
+        return;
       }
     }
   }
@@ -650,6 +708,17 @@ function init() {
   if (resumeBtn) resumeBtn.addEventListener("click", resumeGame);
   if (pauseRestartBtn) pauseRestartBtn.addEventListener("click", restartLevel);
   if (pauseMenuBtn) pauseMenuBtn.addEventListener("click", showMenu);
+  if (nextLevelBtn) {
+    nextLevelBtn.addEventListener("click", () => {
+      if (state.selectedLevelIndex + 1 < CONFIG.LEVELS.length) {
+        state.selectedLevelIndex += 1;
+        renderLevelButtons();
+        startGame();
+      }
+    });
+  }
+  if (resultRetryBtn) resultRetryBtn.addEventListener("click", restartLevel);
+  if (resultMenuBtn) resultMenuBtn.addEventListener("click", showMenu);
   if (menuBtn) menuBtn.addEventListener("click", showMenu);
 
   if (towerReadingsEl) {
