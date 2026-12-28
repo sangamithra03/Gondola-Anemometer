@@ -38,6 +38,7 @@ const state = {
   towerRotorSpins: [0, 1.1, 2.2],
   towerWindReadings: [0, 0, 0],
   gaugesEqualized: false,
+  angleChangeFlash: 0,
   keys: { left: false, right: false },
   pointer: { dragging: false, lastX: 0 },
   waterLevel: 25,
@@ -209,6 +210,7 @@ function update(dt) {
 
   // Adjust rotor angle with Left/Right (or A/D) while playing
   if (state.mode === "playing") {
+    const prevAngle = state.rotorAngleDeg;
     const turnRate = CONFIG.ROTOR.TURN_RATE;
     if (state.keys.left) {
       state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg - turnRate * dt);
@@ -216,6 +218,14 @@ function update(dt) {
     if (state.keys.right) {
       state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg + turnRate * dt);
     }
+    if (state.rotorAngleDeg !== prevAngle) {
+      state.angleChangeFlash = 1;
+    }
+  }
+
+  // Smoothly decay visual feedback flash
+  if (state.angleChangeFlash > 0) {
+    state.angleChangeFlash = Math.max(0, state.angleChangeFlash - dt * 2.8);
   }
 
   // Calculate measured wind-speed reading from ambient wind and rotor angle
@@ -334,6 +344,7 @@ function render() {
   drawEnvironment(ctx, width, height, state.time, {
     angles: state.towerRotorAngles,
     spins: state.towerRotorSpins,
+    changeFlash: state.angleChangeFlash,
   });
   drawGondola(width, height);
 }
@@ -394,9 +405,13 @@ function init() {
     if (!state.pointer.dragging || state.mode !== "playing") return;
     const dx = event.clientX - state.pointer.lastX;
     state.pointer.lastX = event.clientX;
-    state.rotorAngleDeg = clampRotorAngle(state.rotorAngleDeg + dx * CONFIG.ROTOR.DRAG_SCALE);
-    recalculateWindReading();
-    updateHud();
+    const nextAngle = clampRotorAngle(state.rotorAngleDeg + dx * CONFIG.ROTOR.DRAG_SCALE);
+    if (nextAngle !== state.rotorAngleDeg) {
+      state.rotorAngleDeg = nextAngle;
+      state.angleChangeFlash = 1;
+      recalculateWindReading();
+      updateHud();
+    }
   });
 
   const endDrag = (event) => {
@@ -416,11 +431,15 @@ function init() {
       if (state.mode !== "playing") return;
       event.preventDefault();
       const direction = Math.sign(event.deltaY);
-      state.rotorAngleDeg = clampRotorAngle(
+      const nextAngle = clampRotorAngle(
         state.rotorAngleDeg - direction * CONFIG.ROTOR.WHEEL_STEP
       );
-      recalculateWindReading();
-      updateHud();
+      if (nextAngle !== state.rotorAngleDeg) {
+        state.rotorAngleDeg = nextAngle;
+        state.angleChangeFlash = 1;
+        recalculateWindReading();
+        updateHud();
+      }
     },
     { passive: false }
   );

@@ -180,14 +180,39 @@ function drawStation(ctx, x, groundY, facingRight) {
   ctx.restore();
 }
 
-function drawCupRotor(ctx, x, y, tiltDeg, spinAngle) {
+function drawCupRotor(ctx, x, y, cableAnchorX, cableAnchorY, tiltDeg, spinAngle, changeFlash = 0) {
   ctx.save();
+
+  // Connecting linkage rod from rotor base to the main tower cable saddle
+  ctx.strokeStyle = changeFlash > 0.05 ? "#ffb166" : CONFIG.COLORS.TOWER_HIGHLIGHT;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(x, y + 3);
+  ctx.lineTo(cableAnchorX, cableAnchorY);
+  ctx.stroke();
+
+  // Mounting bracket collar on the sheave wheel
+  ctx.fillStyle = CONFIG.COLORS.TOWER_STEEL;
+  ctx.beginPath();
+  ctx.arc(x, y + 2, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
   ctx.translate(x, y);
+
+  // Subtle visual feedback ring when rotor angle changes
+  if (changeFlash > 0.02) {
+    ctx.strokeStyle = `rgba(255, 177, 102, ${(changeFlash * 0.85).toFixed(2)})`;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(0, -10, 14 + (1 - changeFlash) * 6, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
   ctx.rotate((tiltDeg * Math.PI) / 180);
 
   // Small mast mounted on the cable-sheave bracket
   const mastH = 14;
-  ctx.strokeStyle = CONFIG.COLORS.METAL;
+  ctx.strokeStyle = changeFlash > 0.05 ? "#ffe0b2" : CONFIG.COLORS.METAL;
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(0, 0);
@@ -210,7 +235,7 @@ function drawCupRotor(ctx, x, y, tiltDeg, spinAngle) {
     ctx.lineTo(cx, -mastH);
     ctx.stroke();
 
-    ctx.fillStyle = CONFIG.COLORS.CUP;
+    ctx.fillStyle = changeFlash > 0.1 ? "#ffd08a" : CONFIG.COLORS.CUP;
     ctx.beginPath();
     ctx.arc(cx, -mastH, radius, 0, Math.PI * 2);
     ctx.fill();
@@ -219,7 +244,7 @@ function drawCupRotor(ctx, x, y, tiltDeg, spinAngle) {
   ctx.restore();
 }
 
-function drawTower(ctx, tower, w, h, rotorTiltDeg = 0, rotorSpinAngle = 0) {
+function drawTower(ctx, tower, w, h, rotorTiltDeg = 0, rotorSpinAngle = 0, changeFlash = 0) {
   const baseX = tower.x * w;
   const baseY = tower.groundY * h;
   const topY = (tower.groundY - tower.height) * h;
@@ -279,9 +304,9 @@ function drawTower(ctx, tower, w, h, rotorTiltDeg = 0, rotorSpinAngle = 0) {
   ctx.arc(baseX + armHalfW - 4, topY + 2, 3, 0, Math.PI * 2);
   ctx.fill();
 
-  // Cup rotors mounted on the left and right sheave mechanisms
-  drawCupRotor(ctx, baseX - armHalfW + 4, topY - 1, rotorTiltDeg, rotorSpinAngle);
-  drawCupRotor(ctx, baseX + armHalfW - 4, topY - 1, rotorTiltDeg, rotorSpinAngle + Math.PI / 3);
+  // Cup rotors mounted on the left and right sheave mechanisms, linked to the main cable
+  drawCupRotor(ctx, baseX - armHalfW + 4, topY - 1, baseX, topY, rotorTiltDeg, rotorSpinAngle, changeFlash);
+  drawCupRotor(ctx, baseX + armHalfW - 4, topY - 1, baseX, topY, rotorTiltDeg, rotorSpinAngle + Math.PI / 3, changeFlash);
 
   ctx.restore();
 }
@@ -372,10 +397,11 @@ export function drawEnvironment(ctx, w, h, time, rotorState = null) {
   drawStation(ctx, STATIONS.valley.x * w, STATIONS.valley.groundY * h, true);
   drawStation(ctx, STATIONS.summit.x * w, STATIONS.summit.groundY * h, false);
 
+  const changeFlash = rotorState?.changeFlash ?? 0;
   TOWERS.forEach((tower, index) => {
     const tiltDeg = rotorState?.angles?.[index] ?? 0;
     const spinAngle = rotorState?.spins?.[index] ?? time * 2.5;
-    drawTower(ctx, tower, w, h, tiltDeg, spinAngle);
+    drawTower(ctx, tower, w, h, tiltDeg, spinAngle, changeFlash);
   });
 
   // Connecting tramway cables
